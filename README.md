@@ -1,4 +1,4 @@
-# pip!Synthesizer (pip_synth)
+# Pip!Synthesizer (pip_synth)
 
 An UTAU-style voice synthesizer for Python (PySide6): multiple tracks, piano roll, voicebanks in folders or
 encrypted (`.chrvoice`) files, and `.chrproject` projects. It uses the **phrase-based PSOLA** engine
