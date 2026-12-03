@@ -1,0 +1,12 @@
+{
+  "tempo": 110, "beat": "4/4", "key": 0,
+  "notes": [
+    {"pitch": "C4", "len": 1, "lyric": "あ"},
+    {"pitch": "D4", "len": 1, "lyric": "い"},
+    {"pitch": "E4", "len": 1, "lyric": "う"},
+    {"pitch": "F4", "len": 1, "lyric": "え"},
+    {"pitch": "G4", "len": 2, "lyric": "お"},
+    {"pitch": "G4", "len": 1, "lyric": "ー"},
+    {"pitch": "R",  "len": 1, "lyric": "R"}
+  ]
+}

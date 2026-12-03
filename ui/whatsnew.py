@@ -1,0 +1,111 @@
+"""Janela «O que há de novo nesta atualização?».
+
+Para a próxima versão: acrescente um bloco no início de `releases()` e atualize `VERSION`
+em ui/splash.py. A janela abre sozinha uma vez por versão e também em Ajuda → O que há de novo.
+Os textos passam por tr() para entrarem no catálogo de inglês (core/i18n_en.py).
+"""
+from __future__ import annotations
+
+from html import escape
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout
+
+from core.i18n import tr
+
+
+def releases() -> list[tuple[str, list[tuple[str, str]]]]:
+    """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
+    return [
+        ("0.9", [
+            (tr("Novo visual"),
+             tr("O programa tem um novo desenho em azul, com o tema Verde como alternativa (em Definições). Há um novo ecrã de arranque, uma nova janela «Sobre» e os logótipos novos.")),
+            (tr("Editor reorganizado"),
+             tr("As ferramentas (pincel, borracha e selecionar) ficaram na barra de topo, ao lado de uma caixa com o motor e a versão. O retrato do cantor (portrait.png da pasta do voicebank) passou para a coluna da direita.")),
+            (tr("Ferramenta Borracha"),
+             tr("Nova ferramenta Borracha (tecla E): clique ou arraste sobre as notas para as apagar.")),
+        ]),
+        ("0.8", [
+            (tr("Controlo de fonemas e sílabas"),
+             tr("Duplo clique numa nota abre agora a sílaba, os fonemas à mão (ex.: «k a») e a duração da consonante. "
+                "Funciona em todos os motores: aliases UTAU, fonemas DiffSinger e fonemas NNSVS/HTS.")),
+            (tr("Dicionário do projeto"),
+             tr("A aba Motor tem um dicionário «letra = fonemas» que troca os fonemas dessa letra em todas as notas, "
+                "como nos dicionários do OpenUtau. Os fonemas escritos numa nota têm prioridade.")),
+            (tr("Consonantes mais longas ou curtas"),
+             tr("A duração da consonante (25 % a 400 %) controla o preutterance/velocity nos voicebanks UTAU e o "
+                "início da sílaba no DiffSinger. No NNSVS não tem efeito, porque o modelo decide os tempos.")),
+        ]),
+        ("0.7", [
+            (tr("Suporte NNSVS / ENUNU"),
+             tr("Já se podem usar cantores treinados no ENUNU Training Kit (pastas com qst.hed e os modelos .pth). "
+                "O programa converte as notas em labels HTS, prevê tempos e acústica e usa o vocoder do modelo "
+                "(World, Parallel WaveGAN ou Wavehax).")),
+            (tr("Controlo dos passos de render"),
+             tr("Na aba Motor, o grupo «NNSVS / ENUNU» tem a aceleração dos passos de difusão: quanto maior, "
+                "menos passos e mais rápido o render, com um pouco menos de qualidade.")),
+            (tr("Núcleos e threads"),
+             tr("Pode escolher quantos núcleos do processador o NNSVS usa, quantas threads de cálculo e quantas "
+                "frases são renderizadas ao mesmo tempo (cada uma com a sua cópia do modelo, o que gasta mais memória).")),
+            (tr("Instalação automática"),
+             tr("O iniciar.bat e o build_exe.bat instalam sozinhos as dependências do NNSVS, incluindo o compilador "
+                "C++, o Wavehax e o fork do nnsvs necessário, e o .exe já as leva lá dentro.")),
+        ]),
+        ("0.5", [
+            (tr("Edição de pitch"),
+             tr("A barra «Pitch» por baixo do piano roll deixa desenhar a curva de afinação da faixa: "
+                "botão esquerdo = pincel, botão direito = borracha, «Limpar» apaga tudo e Ctrl+Z desfaz. "
+                "A curva é guardada no projeto.")),
+            (tr("Voicebanks DiffSinger (experimental)"),
+             tr("Já se podem importar cantores DiffSinger no formato do OpenUtau (modelos ONNX com vocoder "
+                "NSF-HiFiGAN). Por agora só há phonemizer japonês, e o suporte ainda é experimental: pode "
+                "haver erros e a renderização é mais lenta do que com um voicebank normal.")),
+            (tr("Modelos de variância (experimental)"),
+             tr("Os voicebanks DiffSinger com as pastas dsdur, dspitch e dsvariance passam a usar os modelos de "
+                "duração, de pitch e de energia/respiração/voicing/tensão. Cada um liga-se ou desliga-se na aba "
+                "Motor, e se um modelo falhar a síntese continua sem ele.")),
+            (tr("Importar pasta"),
+             tr("O botão «Importar pasta…» já não diz «UTAU», porque aceita vários tipos de voicebank "
+                "(UTAU e DiffSinger).")),
+        ]),
+    ]
+
+
+def html() -> str:
+    parts = []
+    for ver, items in releases():
+        parts.append(f"<h2>{escape(tr('Versão {v}', v=ver))}</h2><ul>")
+        for title, text in items:
+            parts.append(f"<li><p><b>{escape(title)}</b><br>{escape(text)}</p></li>")
+        parts.append("</ul>")
+    return "".join(parts)
+
+
+class WhatsNewDialog(QDialog):
+    def __init__(self, version: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("O que há de novo nesta atualização?"))
+        self.resize(560, 470)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+
+        head = QLabel(tr("O que há de novo na v{v}", v=version))
+        head.setStyleSheet("font-size:17pt; font-weight:700;")
+        lay.addWidget(head)
+
+        body = QTextBrowser()
+        body.setOpenLinks(False)
+        body.setFrameShape(QTextBrowser.NoFrame)
+        body.setHtml(html())
+        lay.addWidget(body, 1)
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        ok = QPushButton(tr("Fechar"))
+        ok.setObjectName("primary")
+        ok.setDefault(True)
+        ok.setCursor(Qt.PointingHandCursor)
+        ok.clicked.connect(self.accept)
+        row.addWidget(ok)
+        lay.addLayout(row)
