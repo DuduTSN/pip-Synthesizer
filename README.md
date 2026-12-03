@@ -1,162 +1,180 @@
-# pip!Synthesizer
+# pip!Synthesizer (pip_synth)
 
-**[English](#english)** · **[Português (PT-PT)](#português-pt-pt)**
+Sintetizador de voz estilo UTAU em Python (PySide6): várias faixas, piano roll, voicebanks em pasta ou
+encriptados (`.chrvoice`) e projetos `.chrproject`. Usa por omissão o motor **PSOLA por frases** (próprio,
+experimental); também pode usar um **resampler externo** compatível com UTAU, que o programa já não inclui.
 
-> Created by **Dudu** (UniverStars; BETWEEN WORLDS) · v0.5
+## Vozes treinadas para o CeVIO
+`hts_tool.bat` (ou `python hts_tool.py`) substitui o HtsToolGui.exe: põe uma voz treinada (.htsvoice, ex. dudu) dentro de um
+.tsvoice original do CeVIO mantendo as árvores do CeVIO. Também em `python -m tsdevkit transplant` e no separador
+«Transplantar (CeVIO)» do TSDevKit. Detalhes em `vendor/TSDevKit_docs/README.md`.
 
----
+## Instalar e correr
+    python -m pip install -r requirements.txt
+    python tools/make_demo_voicebank.py demo_voicebank   # opcional: voicebank de teste (a e i o u)
+    python main.py
 
-# English
+## Interface
+- **Splash screen** animada ao iniciar, só com as ondas sonoras e a barra de progresso (pode ser desligada
+  em Definições). Não mostra a imagem do cantor; essa aparece no editor, ao lado do visor do transporte.
+- **Abrir/importar MIDI e UST**: *Ficheiro → Abrir…* (Ctrl+O) abre `.chrproject`, `.mid`/`.midi` e `.ust` (UTAU) num
+  projeto novo; *Importar MIDI / UST para este projeto…* (Ctrl+I) acrescenta faixas ao projeto aberto; também
+  se pode arrastar o ficheiro para a janela. Cada faixa é uma só voz (acordes ficam com a nota mais aguda,
+  sobreposições são cortadas); o canal de percussão é ignorado; letras de MIDI karaoke são aproveitadas.
+- **Menu principal** (Ctrl+M volta a ele): *Início* (novo/abrir/continuar, recentes), *Projetos*,
+  *Cantores* (importar pasta de voicebank — UTAU ou DiffSinger — / .chrvoice, encriptar, cantor padrão) e
+  *Definições* (temas, idioma, splash, animações).
+- **Editor**: barra de transporte com visor LCD (tempo, compasso, BPM, fórmula, snap) e retrato
+  do cantor; **faixas** à esquerda (nome, M/S, volume; duplo-clique ou botão direito para
+  propriedades: cor, cantor, volume, pan) com as *partes* de cada faixa ao longo do tempo;
+  **piano roll** por baixo (linhas coloridas por nota; as outras faixas aparecem em «fantasma»).
+- Cada faixa tem o seu próprio cantor; mute/solo/volume/pan entram na mistura estéreo.
+- **Temas**: Noite, Claro, Sakura, Ciano e Clássico (cinza + laranja), também em *Ver → Tema*.
+- **Idioma**: português e inglês, em *Definições → Idioma* ou *Ver → Idioma*. A mudança aplica-se ao
+  reiniciar (o programa oferece reiniciar logo). Para acrescentar um idioma, copie `core/i18n_en.py`
+  (`{texto em português: tradução}`), registe-o em `core/i18n.py` e corra `python tools/check_i18n.py`.
+- Os ícones (menu, transporte, cadeados) são desenhados em vetor na cor do tema; não há emojis.
 
-A singing voice synthesizer built with Python for Windows.
+**Novidades**: a janela «O que há de novo nesta atualização?» abre sozinha uma vez por versão e pode ser
+reaberta em *Ajuda → O que há de novo* ou no botão por baixo da barra lateral da Home. Para a próxima
+versão, edite `releases()` em `ui/whatsnew.py` (e `VERSION` em `ui/splash.py`).
 
-## Features
+Atalhos: Espaço (play/stop), Ctrl+N/O/S, Ctrl+Shift+S, Ctrl+Shift+E (exportar WAV), Ctrl+T (nova
+faixa), F2 (propriedades da faixa), Ctrl+L (inserir letra), Ctrl+E (motor), Ctrl+Z (desfazer).
 
-- **Multi-track editing**: Dedicated tracks with individual singer assignment, mute/solo switches, volume, panning, and stereo mixing.
-- **Piano roll**: Intuitive brush and selection tools, cross-track copy/paste, and configurable keyboard shortcuts.
-- **Pitch curve editing**: Dedicated "Pitch" lane below the piano roll to draw precise pitch curves ($\pm300$ cents relative to notes).
-- **UTAU voicebank support**: Full compatibility with UTAU folder structures (`oto.ini`), utilizing an internal PSOLA engine or custom external resamplers.
-- **DiffSinger support (experimental)**: OpenUtau-formatted ONNX models featuring the NSF-HiFiGAN vocoder, Japanese phonemizers, and variance control models.
-- **Encrypted voicebanks**: Support for encrypted `.chrvoice` packages decrypted securely in memory.
-- **Import & conversion**: Native import for `.mid` and `.ust` files, with built-in converter utilities for OpenUtau (`.ustx`) project files.
-- **Incremental background rendering**: Smart phrase-level caching that only re-renders modified segments.
-- **Customization**: Multiple visual themes (Night, Light, Sakura, Cyan, Classic), update notifications, and full transport status readouts.
+**Piano roll – ferramentas e seleção**
+- **Pincel** (B): clique cria uma nota, arrastar estica-a. **Selecionar** (V): clique numa nota, ou arraste uma
+  área vazia para apanhar várias. Os botões estão por cima do piano roll.
+- Ctrl/Shift+clique soma ou tira notas da seleção; arrastar move o grupo todo (início e altura);
+  arrastar a ponta direita estica todas. Esc limpa a seleção; Delete ou botão direito apaga.
+- Ctrl+A seleciona tudo, Ctrl+C / Ctrl+X / Ctrl+V copiam, cortam e colam (também no menu *Editar*, e entre faixas).
+  Cola no marcador verde de início (clique na régua); se já houver as mesmas notas aí, cola logo a seguir.
+- ↑ / ↓ sobem e descem as notas selecionadas um semitom; com Shift, uma oitava.
 
-## Requirements
+Primeiros passos: *Cantores* → importar a pasta do voicebank → *Definir como cantor padrão* →
+*Novo projeto* → clicar/arrastar na grelha para criar notas, duplo-clique para a letra → Espaço.
 
-- **Operating System**: Windows (Linux/macOS supported via Wine for external resamplers).
-- **Runtime**: [Python 3.10+](https://www.python.org/downloads/) installed and accessible via system path.
-- **Diagnostics**: Error logs are generated automatically at `%USERPROFILE%\.pip_synth\crash.log`.
+## Voicebank (pasta)
+`wavs` + `config.ini` (ou `oto.ini`). Linhas no formato UTAU:
 
-## Quick Start
+    ficheiro.wav=alias,offset,consonant,cutoff,preutterance,overlap
 
-1. Open **Singers** $\rightarrow$ Import your voicebank folder or `.chrvoice` file.
-2. Click **Set as default singer**.
-3. Create a **New Project** and use the **Brush tool** ($B$) to draw notes on the piano roll grid.
-4. Double-click any note to enter lyrics (e.g., romaji or kana).
-5. Press **Space** to trigger synthesis and playback.
+e, opcionalmente, metadados no topo:
 
-## User Interface & Workflow
+    [Voicebank]
+    name=Nome
+    author=Autor
+    description=Texto
 
-- **Main Menu (`Ctrl+M`)**: Access Home, Project Management, Singer Management, and Application Settings.
-- **Editor & Transport**: LCD transport header displaying time, bar counts, BPM, time signature, snap grid settings, and active singer portrait.
-- **File Management**:
-  - `Ctrl+O`: Open project files (`.chrproject`), MIDI (`.mid`/`.midi`), or UTAU projects (`.ust`).
-  - `Ctrl+I`: Import MIDI/UST tracks directly into the active session.
-  - Drag-and-drop support for fast file loading.
+Também são lidos `character.txt` (name=) e `image.png`/`icon.png` (retrato).
+Codificações aceites: UTF-8, Shift-JIS, CP1252.
 
-### Shortcuts Reference
+## .chrvoice
+Pasta → zip → AES-256-GCM (chave via scrypt). Cabeçalho (nome/autor/descrição) em claro mas
+autenticado; o conteúdo é desencriptado só em memória (não há opção de desencriptar para uma pasta). Com palavra-passe é seguro; sem ela é
+usada uma chave embutida (apenas ofuscação).
 
-| Action | Shortcut |
-| :--- | :--- |
-| **Play / Stop** | `Space` |
-| **New / Open / Save** | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
-| **Export Audio (WAV)** | `Ctrl+Shift+E` |
-| **Add Track / Properties**| `Ctrl+T` / `F2` |
-| **Engine Settings** | `Ctrl+E` |
-| **Brush / Select Tool** | `B` / `V` |
-| **Transpose Octave Up/Down** | `Shift+↑` / `Shift+↓` |
+## .chrproject
+JSON com `tempo`, `beats_per_bar`, `singer_name`, `singer_path` e `notes`
+(`start`/`length` em beats, `pitch` MIDI, `lyric`).
 
----
+## DiffSinger (experimental)
+Importe uma pasta DiffSinger no formato do OpenUtau (com `dsconfig.yaml`, `phonemes.txt/json`, `acoustic.onnx`; opcional `dsdict.yaml`) em *Cantores → Importar pasta*. O programa reconhece-a como «DiffSinger (ONNX)» e, nas faixas com esse cantor, ignora o phonemizer/resampler UTAU: letras → fonemas (phonemizer **japonês**: dsdict, hiragana/katakana/romaji, ん, っ, ー = prolongar, R = pausa) → durações → f0 (nota + portamento + vibrato + curva de pitch desenhada) → modelo acústico → vocoder NSF-HiFiGAN (ONNX).
+O vocoder tem de ter o **mesmo nome** que o voicebank pede em `dsconfig.yaml` (`vocoder:`); cada voicebank só soa bem com o vocoder com que foi treinado (use `tools/diagnose_diffsinger.py` para ver qual está a ser usado). Só na falta dele se recorre a `nsf_hifigan`. O vocoder é procurado em `<voicebank>/dsvocoder/<nome>`, `<voicebank>/<nome>`, na pasta ao lado, ou em `~/.pip_synth/vocoders/<nome>` (precisa de `vocoder.yaml` ou `config.json` com sample_rate/hop_size). Requer `onnxruntime` e `pyyaml` (`pip install -r requirements.txt`; para GPU use `onnxruntime-directml`). Opções no projeto (`engine`): `ds_steps` (20) e `ds_speedup` (10).
 
-## Synthesis Engine (`Ctrl+E`)
+**Modelos de variância (experimental).** Se o voicebank trouxer as pastas `dsdur/`, `dspitch/` e/ou `dsvariance/` (cada uma com `dsconfig.yaml`, `linguistic.onnx` e `dur.onnx`/`pitch.onnx`/`variance.onnx`), a app usa-os antes do modelo acústico:
+- **Duração** (`dsdur`): decide quanto duram as consoantes de entrada e como se reparte o corpo da sílaba. A vogal continua a começar no início da nota.
+- **Pitch** (`dspitch`): substitui a curva base (nota + portamento) por uma curva expressiva; o vibrato e a curva desenhada somam-se por cima.
+- **Parâmetros** (`dsvariance`): prevê energia, respiração, voicing e tensão, que passam ao modelo acústico (se ele tiver essas entradas).
+Opções no projeto (`engine`): `ds_variance` (interruptor geral; desligado = comportamento sem variância), `ds_var_dur`, `ds_var_pitch`, `ds_var_params` (todas ligadas por omissão) e `ds_pitch_expr` (100 %); estão na aba Motor. Cada modelo usa o seu próprio `phonemes` e embeddings de speaker. Se um modelo falhar (fonema em falta, entrada desconhecida, saída com tamanho errado) a síntese continua sem ele e o motivo fica registado em `~/.pip_synth/diffsinger.log` (e na consola, se houver). `tools/diagnose_diffsinger.py` mostra as entradas e saídas dos modelos de variância. As previsões ficam em memória, e a cache de frases inclui durações, f0 e parâmetros.
 
-The synthesis pipeline operates in two main stages:
+### Renderização por partes e em segundo plano
+- **Por frases:** o DiffSinger renderiza uma frase de cada vez (corte em pausas ≥ 0,6 s; frases com mais de ~14 s são cortadas na primeira pausa curta). Cada frase fica em `~/.pip_synth/cache` assim que está pronta, com uma chave que inclui fonemas, durações, f0, modelos, passos/speedup, speaker e língua. Por isso só as frases **alteradas** voltam a ser calculadas, e frases idênticas (um refrão repetido) são calculadas uma só vez.
+- **Play a meio:** ao tocar a partir de um compasso, as frases que acabam antes desse ponto não são renderizadas.
+- **Automático, em segundo plano:** 1,5 s depois de parares de editar, o programa enche as caches sozinho (frases DiffSinger e notas do resampler externo), com prioridade baixa e começando pelo que está à frente do cursor. Se editares outra vez, o trabalho desatualizado é cancelado no fim da frase/nota em curso. Ao carregar em play só falta o que ainda não estava pronto. O estado aparece no canto da barra de estado e erros em segundo plano nunca abrem janelas. Desliga-se na aba Motor («Renderizar sozinho em segundo plano»). Precisa da cache ligada.
 
-1. **Phonemizer**: Converts note text into targeted voicebank acoustic samples.
-   - **CV**: Standard consonant-vowel mappings (accepts romaji and kana).
-   - **VCV / CVVC**: Advanced diphones/triphones for smooth transitions.
-   - **Direct**: Uses exact sample aliases as written.
-2. **Resampler**: Generates output waveform audio.
-   - **PSOLA (Phrase Mode)**: Continuous pitch curves, automatic phase alignment, and intensity matching across samples.
-   - **External Resampler**: Invokes external UTAU-compatible binaries (`resampler.exe`).
+## Edição de pitch
+A barra «Pitch» por baixo do piano roll desenha a curva de afinação da faixa atual (±300 cêntimos, relativa à nota): botão esquerdo = pincel, direito = borracha, «Limpar» apaga tudo; Ctrl+Z desfaz. A curva é guardada no projeto. Funciona no motor PSOLA (somada ao portamento/vibrato) e no resampler externo (enviada como pitch bend UTAU, 1 ponto por 1/96 de tempo).
 
----
+## Convenção do cutoff (oto.ini)
+Como no UTAU: `cutoff > 0` = distância (ms) ao **fim** do wav; `cutoff < 0` = **comprimento** (ms) da zona útil a
+partir do offset; `0` = até ao fim. Ao usar o resampler externo, a consoante vai sempre com o valor do oto e,
+quando a nota anterior é curta, o encurtamento é feito pela *velocity* (como o UTAU) em vez de alterar a consoante.
 
-## DiffSinger Architecture (Experimental)
+## Cache e velocidade (resampler externo, se o usar)
+As notas são renderizadas em paralelo (um resampler.exe por núcleo, até 8) e cada nota fica guardada em
+`~/.pip_synth/cache`. Ao carregar em play só as notas novas ou alteradas voltam ao resampler; o resto vem do disco.
+A chave da cache inclui o resampler, o wav de origem, o pitch, a duração, o oto, as flags e o tempo, por isso
+alterar qualquer um deles renderiza só o que mudou. Voicebanks encriptados (.chrvoice) nunca usam a cache em disco. Limite de 1 GB (apaga o menos usado). Em *Editar* e em
+*Definições / Motor (Ctrl+E)* há «Abrir pasta da cache» e «Limpar cache».
 
-DiffSinger projects utilize ONNX acoustic models coupled with the **NSF-HiFiGAN** vocoder.
+## Aba «Motor» (phonemizer e resampler)
+O áudio é gerado em dois passos que pode trocar a qualquer momento (ficam guardados no `.chrproject`):
 
-- **Variance Models**: Optional sub-models for explicit duration control (`dsdur`), expressive pitch generation (`dspitch`), and expressive parameter prediction (`dsvariance` for breathiness, energy, and tension).
-- **Background Caching**: Phrases separated by pauses ($\ge 0.6\text{s}$) are processed in low-priority background threads to keep playback responsive.
+**Phonemizer** – converte a letra de cada nota em amostras do voicebank
+- *CV (romaji ↔ kana)*: uma amostra por nota; aceita «ka», «か», «カ» e variantes (shi/si, chi/ti…).
+- *Direto*: alias = letra tal como escrita.
+- *VCV*: «a ka» (vogal anterior + CV), «- ka» no início de frase.
+- *CVVC*: CV + amostra VC («a k») antes da consoante seguinte; «a R»/«a -» no fim.
+- Prefixo/sufixo de alias para bancos multi-pitch (ex.: « A3»).
 
----
+**Resampler** – gera o áudio. Por omissão é o *PSOLA por frases* (motor próprio, só numpy/scipy), ainda
+experimental e instável.
+- *Externo (compatível UTAU)*: chama um .exe no protocolo UTAU para cada nota. O programa não inclui nenhum:
+  indique o caminho do seu, ou ponha um `resampler.exe` na pasta `resampler/` (entra no `.exe` do PyInstaller
+  se existir quando o gerar).
+  Não tem curvas de pitch: o portamento e o vibrato do programa não se aplicam. Só corre em Windows
+  (em Linux/macOS usa «wine»).
+- *PSOLA por frases* (experimental): usa períodos reais da gravação (TD-PSOLA), por isso o timbre
+  soa natural. As notas ligadas partilham a mesma curva de pitch e as mesmas marcas, com portamento
+  contínuo (transição em «S»), crossfade em fase, vibrato opcional e «humanização» (variação natural de pitch).
+  *Igualar volume entre amostras* (0–1, por omissão 0,7) aproxima o volume de cada amostra do volume típico
+  do banco, para não haver saltos de nível entre notas gravadas com intensidades diferentes.
+  Vogais longas são esticadas percorrendo o miolo da amostra para a frente e para trás.
+- *PSOLA nota a nota* (experimental): modo clássico com crossfade de áudio.
+- *WORLD por frases* e *WORLD nota a nota* (`pyworld`, opcional): motor à parte do PSOLA (`core/world_engine.py`).
+  O WORLD é um vocoder: analisa cada amostra em pitch, envelope espectral e aperiodicidade e volta a sintetizá-la
+  com o pitch pedido, por isso o timbre aguenta saltos grandes de pitch, e permite deslocar formantes e mexer na
+  respiração. Soa mais «de vocoder» do que o PSOLA. No modo por frases as notas ligadas partilham a mesma curva de
+  pitch e o espectro passa de uma nota para a outra por interpolação (sem crossfade de áudio); no modo nota a nota
+  há crossfade de áudio. O portamento, vibrato, humanização, volume e «juntar notas» do grupo *Transições e
+  naturalidade* valem para o PSOLA e para o WORLD. O grupo *WORLD* tem o que é só deste motor:
+  - *Análise do pitch*: «Rápido» (por omissão) usa o YIN do programa refinado pelo StoneMask; *DIO + StoneMask*;
+    *Harvest* (o mais preciso, mas a primeira renderização é bem mais lenta). A análise de cada amostra fica em
+    memória e só se faz uma vez por sessão.
+  - *Respiração* (0–200 %, 100 = original): escala a aperiodicidade só nas frames com voz.
+  - *Formantes* (±12 semitons): desloca o timbre sem mudar o pitch.
+  Sem o `pyworld` instalado, os motores WORLD aparecem desativados na lista. Projetos antigos que usavam o motor
+  WORLD voltam a abrir com ele (se o `pyworld` faltar, o render avisa e basta escolher outro motor).
+- Limite do PSOLA: dá o melhor resultado quando o pitch pedido está perto do pitch em que a
+  amostra foi gravada (até ~±5 semitons); para tons muito diferentes use amostras multi-pitch
+  (sufixo de alias).
 
-# Português (PT-PT)
+Para adicionar um phonemizer/resampler próprio, crie uma classe em `core/phonemizers.py` ou
+`core/resamplers.py` e registe-a em `PHONEMIZERS` / `RESAMPLERS`; aparece automaticamente na aba.
 
-Um sintetizador de voz cantada desenvolvido em Python para Windows.
+## Diagnóstico
+    python tools/diagnose_voicebank.py "pasta_do_voicebank"
+Mostra, por alias, quanta voz/pitch foi detetada nas amostras.
 
-## Funcionalidades
+    python tools/selftest.py
+Sintetiza um voicebank de teste com o motor PSOLA (e com os motores WORLD, se o `pyworld` estiver instalado) e
+verifica se o pitch de saída corresponde às notas.
 
-- **Edição multipista**: Pistas dedicadas com atribuição individual de cantor, controlos de silenciamento (*mute*)/solo, volume, panorâmica e mistura estéreo.
-- **Piano roll**: Ferramentas intuitivas de pincel e seleção, copiar/colar entre pistas e atalhos de teclado configuráveis.
-- **Edição de curva de afinação**: Painel de afinação (*Pitch*) sob o *piano roll* para desenhar curvas de afinação personalizadas ($\pm300$ cêntimos em relação à nota).
-- **Suporte a voicebanks UTAU**: Compatibilidade total com a estrutura de pastas UTAU (`oto.ini`), utilizando o motor PSOLA interno ou *resamplers* externos.
-- **Suporte a DiffSinger (experimental)**: Modelos ONNX no formato OpenUtau com vocoder NSF-HiFiGAN, *phonemizers* de japonês e modelos de variação expressiva.
-- **Voicebanks encriptados**: Suporte a pacotes `.chrvoice` encriptados, descodificados de forma segura diretamente na memória RAM.
-- **Importação e conversão**: Importação nativa de ficheiros `.mid` e `.ust`, com utilitários de conversão integrados para projetos OpenUtau (`.ustx`).
-- **Renderização incremental em segundo plano**: Sistema de *cache* inteligente ao nível da frase que apenas sintetiza os trechos modificados.
-- **Personalização**: Diversos temas visuais (Noite, Claro, Sakura, Ciano, Clássico), janelas de atualizações e leitura completa do estado de transporte.
+    python tools/check_i18n.py
+Confere se todos os textos da interface têm tradução em inglês.
 
-## Requisitos do Sistema
+    python tools/ustx_to_chrproject.py projeto.ustx
+Converte um projeto do OpenUtau (precisa de `pip install pyyaml`).
 
-- **Sistema Operativo**: Windows (Linux/macOS suportados via Wine para a utilização de *resamplers* externos).
-- **Ambiente de Execução**: [Python 3.10+](https://www.python.org/downloads/) instalado e configurado nas variáveis de ambiente.
-- **Diagnósticos**: Os registos de erro são guardados automaticamente em `%USERPROFILE%\.pip_synth\crash.log`.
-
-## Guia de Início Rápido
-
-1. Aceda a **Cantores** $\rightarrow$ Importar pasta de *voicebank* ou ficheiro `.chrvoice`.
-2. Clique em **Definir como cantor predefinido**.
-3. Crie um **Novo Projeto** e utilize a ferramenta **Pincel** ($B$) para desenhar notas na grelha do *piano roll*.
-4. Dê um duplo clique em qualquer nota para introduzir a letra da música (ex.: *romaji* ou *kana*).
-5. Pressione a barra de **Espaço** para iniciar a síntese e reprodução de áudio.
-
-## Interface e Fluxo de Trabalho
-
-- **Menu Principal (`Ctrl+M`)**: Acesso rápido ao início, gestão de projetos, gestão de cantores e definições da aplicação.
-- **Editor e Transporte**: Barra superior com mostrador LCD com tempo decorrido, contagem de compassos, BPM, fórmula de compasso, grelha de alinhamento e foto do cantor ativo.
-- **Gestão de Ficheiros**:
-  - `Ctrl+O`: Abrir ficheiros de projeto (`.chrproject`), MIDI (`.mid`/`.midi`) ou UTAU (`.ust`).
-  - `Ctrl+I`: Importar pistas MIDI/UST diretamente para a sessão atual.
-  - Suporte para arrastar e largar ficheiros diretamente na janela.
-
-### Tabela de Atalhos
-
-| Ação | Atalho |
-| :--- | :--- |
-| **Reproduzir / Parar** | `Espaço` |
-| **Novo / Abrir / Guardar** | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |
-| **Exportar Áudio (WAV)** | `Ctrl+Shift+E` |
-| **Adicionar Pista / Propriedades**| `Ctrl+T` / `F2` |
-| **Definições do Motor** | `Ctrl+E` |
-| **Pincel / Ferramenta de Seleção** | `B` / `V` |
-| **Transpor Oitava Acima/Abaixo** | `Shift+↑` / `Shift+↓` |
-
----
-
-## Motor de Síntese (`Ctrl+E`)
-
-O processo de síntese divide-se em duas etapas principais:
-
-1. **Phonemizer**: Converte o texto das notas em amostras fonéticas do *voicebank*.
-   - **CV**: Mapeamento básico consoante-vogal (aceita *romaji* e *kana*).
-   - **VCV / CVVC**: Difones e trifones avançados para transições mais suaves.
-   - **Direto**: Utiliza exatamente o nome dos *aliases* registados.
-2. **Resampler**: Gera a forma de onda de áudio final.
-   - **PSOLA (Modo Frase)**: Curvas de afinação contínuas, alinhamento automático de fase e equalização de intensidade entre amostras.
-   - **Resampler Externo**: Executa binários externos compatíveis com UTAU (`resampler.exe`).
-
----
-
-## Arquitetura DiffSinger (Experimental)
-
-Os projetos DiffSinger empregam modelos acústicos ONNX juntamente com o vocoder **NSF-HiFiGAN**.
-
-- **Modelos de Variação**: Submodelos opcionais para controlo explícito de duração (`dsdur`), geração de curvas de afinação expressivas (`dspitch`) e previsão de parâmetros dinâmicos (`dsvariance` para aspereza, energia e tensão vocal).
-- **Cache em Segundo Plano**: As frases separadas por pausas ($\ge 0,6\text{s}$) são processadas em segundo plano com baixa prioridade para manter a interface fluida.
-
-
-## License
-
-This project's license is to be defined by the author.
+## Windows: abrir e criar .exe
+- **`iniciar.bat`** – duplo-clique: instala o que faltar (`requirements.txt`, o `pyworld` para o motor WORLD e,
+  se faltar, o suporte NNSVS) e abre o programa.
+- **`instalar_world.bat`** – instala o `pyworld` (chamado pelo `iniciar.bat` e pelo `build_exe.bat`). Tenta primeiro uma
+  versão já compilada; se não houver para o seu Python, instala o compilador C++ da Microsoft (Build Tools) e compila.
+  O `pyworld` fica fora do `requirements.txt` de propósito: se a compilação falhar, não deve estragar a instalação do
+  resto. Se falhar, o programa abre na mesma sem o WORLD e não volta a insistir sozinho; para tentar outra vez:
+  `instalar_world.bat force`.
+- **`build_exe.bat`** – duplo-clique: gera `dist\pip_synth\pip_synth.exe` (PyInstaller, pasta completa; distribua a pasta inteira).
+  Instala o `pyworld` antes de compilar, por isso o WORLD já vai dentro do `.exe`.
+- Erros inesperados ficam em `%USERPROFILE%\.pip_synth\crash.log` e aparecem numa caixa de diálogo.
