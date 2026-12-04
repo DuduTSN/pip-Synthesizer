@@ -17,7 +17,18 @@ from core.i18n import tr
 def releases() -> list[tuple[str, list[tuple[str, str]]]]:
     """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
     return [
-        ("0.10", [
+        ("1.0", [
+            (tr("Primeira versão oficial"),
+             tr("A Pip!Synthesizer chega à versão 1.0, a primeira versão oficial: um editor de voz ao estilo "
+                "Vocaloid com piano roll, transporte, várias faixas, curva de pitch, dicionário de fonemas, "
+                "controlo de sílabas e suporte aos motores UTAU (HTS), DiffSinger e NNSVS/ENUNU — com temas, "
+                "idioma e retrato do cantor personalizáveis.")),
+            (tr("Somatório das novidades"),
+             tr("0.5 — curva de pitch e voicebanks DiffSinger (experimental). 0.7 — suporte NNSVS/ENUNU com "
+                "controlo dos passos de difusão, núcleos/threads e instalação automática. 0.8 — fonemas e "
+                "sílabas à mão, dicionário do projeto e duração de consonante. 0.9 — novo visual azul, editor "
+                "reorganizado e ferramenta borracha. 1.0 — render NNSVS sem ruído e mais rápido (ONNX) e "
+                "retrato do cantor sobre o piano roll com opacidade ajustável.")),
             (tr("Cantores NNSVS sem ruído e mais rápidos"),
              tr("O render dos cantores NNSVS deixou de ter o ruído da difusão (o mesmo problema que o N-Editor tinha "
                 "corrigido) e passou a correr o modelo acústico com o ONNX Runtime, muito mais rápido em CPU. Na aba "
