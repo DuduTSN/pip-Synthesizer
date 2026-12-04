@@ -7,7 +7,9 @@ import os
 DATA_DIR = os.path.join(os.path.expanduser("~"), ".pip_synth")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 DEFAULTS = {"theme": "noite", "recent": [], "default_singer": "", "show_splash": True,
-            "animations": True, "language": "pt", "whatsnew_seen": ""}
+            "animations": True, "language": "pt", "whatsnew_seen": "",
+            "portrait_mode": "roll",       # retrato do cantor: "roll" = sobre o piano roll, "panel" = painel lateral
+            "portrait_opacity": 100}       # opacidade do retrato (%)
 
 
 class Settings:

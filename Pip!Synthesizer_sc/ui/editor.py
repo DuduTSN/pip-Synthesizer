@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout,
                                QWidget)
 
@@ -108,19 +108,25 @@ class EditorPage(QWidget):
         self.singer_lbl = QLabel()
         self.singer_lbl.setAlignment(Qt.AlignCenter)
         self.singer_lbl.setWordWrap(True)
-        side = QFrame()
-        side.setObjectName("portraitpanel")
-        side.setFixedWidth(222)
-        sl = QVBoxLayout(side)
+        self.side = QFrame()
+        self.side.setObjectName("portraitpanel")
+        self.side.setFixedWidth(222)
+        sl = QVBoxLayout(self.side)
         sl.setContentsMargins(13, 13, 13, 13)
         sl.setSpacing(8)
         sl.addWidget(self.portrait, 0, Qt.AlignHCenter)
         sl.addWidget(self.singer_lbl)
         sl.addStretch(1)
+        # retrato por cima do piano roll (Definições → Retrato do cantor); sem efeito nos cliques
+        self.p_over = Portrait(200, 250, 14, fit=True, fixed=False, parent=self.roll.viewport())
+        self.p_over.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.p_over.hide()
+        self._on_roll = True
+        self.roll.viewport().installEventFilter(self)
         body = QHBoxLayout()
         body.setSpacing(10)
         body.addWidget(self.split, 1)
-        body.addWidget(side)
+        body.addWidget(self.side)
         lay.addWidget(self.transport)
         lay.addLayout(body, 1)
         lay.addWidget(hint)
@@ -144,6 +150,7 @@ class EditorPage(QWidget):
         self.talk_editor.sequenceRequested.connect(self._generate_talk_sequence)
         self.roll.timingToggled.connect(self.btn_timing.toggle)
         self.roll.viewChanged.connect(self._view)
+        self.apply_portrait_options()
         self.set_project(self.project)
 
     # ------------------------------------------------------------ projeto
@@ -189,9 +196,49 @@ class EditorPage(QWidget):
 
     def _portrait(self):
         t = self.project.tracks[self.current]
-        self.portrait.set_image(self.portrait_provider(t.singer_path) if t.singer_path else None)
+        data = self.portrait_provider(t.singer_path) if t.singer_path else None
+        self.portrait.set_image(data)
+        self.p_over.set_image(data)
+        self.p_over.setToolTip(t.singer_name or t.name)
+        self.p_over.setVisible(bool(self._on_roll and data))
         self.singer_lbl.setText(t.singer_name or t.name)
         self.refresh_engine_info()
+        self._place_overlay()
+
+    def apply_portrait_options(self):
+        """Definições → Retrato do cantor: modo (sobre o piano roll / painel) e opacidade."""
+        try:
+            mode = str(self.settings.get("portrait_mode") or "roll")
+            op = int(self.settings.get("portrait_opacity") or 100)
+        except Exception:  # noqa: BLE001
+            mode, op = "roll", 100
+        self._on_roll = mode != "panel"
+        self.portrait.set_opacity(op)
+        self.p_over.set_opacity(op)
+        self.side.setVisible(not self._on_roll)
+        self._portrait()
+        self._place_overlay()
+
+    def _place_overlay(self):
+        """Encosta o retrato à margem direita da área do piano roll."""
+        if not self._on_roll or self.p_over.isHidden():
+            return
+        vp = self.roll.viewport()
+        w = min(200, max(140, vp.width() // 4))
+        m = 8
+        h = vp.height() - 2 * m
+        if vp.width() < 260 or h < 60:
+            return
+        self.p_over.setGeometry(vp.width() - w - m, m, w, h)
+        self.p_over.raise_()
+
+    def eventFilter(self, obj, ev):
+        try:
+            if obj is self.roll.viewport() and ev.type() in (QEvent.Resize, QEvent.Show):
+                self._place_overlay()
+            return super().eventFilter(obj, ev)
+        except RuntimeError:   # widgets já destruídos no encerramento
+            return False
 
     def refresh_engine_info(self):
         """Caixa «Motor / Versão» da barra de topo: motor que vai cantar a faixa atual."""

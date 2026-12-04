@@ -24,6 +24,10 @@ def releases() -> list[tuple[str, list[tuple[str, str]]]]:
                 "Motor, a nova opção «Aceleração aplicada a:» escolhe o que acelerar: por omissão só a aperiodicidade "
                 "(bap) e o espetro (mgc) fica em qualidade total; escolhendo «mgc e bap» o render fica muito mais "
                 "rápido.")),
+            (tr("Retrato do cantor à sua maneira"),
+             tr("Nas Definições há o grupo «Retrato do cantor»: o retrato pode ficar sobre o piano roll, com "
+                "opacidade ajustável, ou no painel lateral como antes. Com uma portrait PNG transparente, por "
+                "trás fica a cor do tema.")),
         ]),
         ("0.9", [
             (tr("Novo visual"),

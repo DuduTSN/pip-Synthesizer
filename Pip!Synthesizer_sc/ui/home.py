@@ -7,7 +7,7 @@ from PySide6.QtCore import QRectF, QSize, QTimer, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QTextOption
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton,
-                               QStackedWidget, QVBoxLayout, QWidget)
+                               QSlider, QStackedWidget, QVBoxLayout, QWidget)
 
 from core.i18n import LANGUAGES, tr
 from ui import branding, icons, theme
@@ -131,6 +131,7 @@ class HomePage(QWidget):
     resume = Signal()
     singerChosen = Signal(str)
     portraitChanged = Signal()
+    portraitOptsChanged = Signal()
     languageChanged = Signal(str)
     whatsNew = Signal()
 
@@ -276,6 +277,30 @@ class HomePage(QWidget):
             grid.addWidget(c, i // 3, i % 3)
             self.cards.append(c)
         lay.addWidget(g)
+        g_ret = QGroupBox(tr("Retrato do cantor"))
+        vr = QVBoxLayout(g_ret)
+        self.cmb_portrait = QComboBox()
+        self.cmb_portrait.addItem(tr("Sobre o piano roll"), "roll")
+        self.cmb_portrait.addItem(tr("Painel lateral"), "panel")
+        self.cmb_portrait.setCurrentIndex(max(0, self.cmb_portrait.findData(str(self.settings.get("portrait_mode") or "roll"))))
+        self.cmb_portrait.activated.connect(self._portrait_mode)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(tr("Opacidade:")))
+        self.sld_portrait = QSlider(Qt.Horizontal)
+        self.sld_portrait.setRange(10, 100)
+        self.sld_portrait.setValue(int(self.settings.get("portrait_opacity") or 100))
+        self.sld_portrait.valueChanged.connect(self._portrait_opacity)
+        self.lbl_portrait = QLabel(f"{self.sld_portrait.value()}%")
+        self.lbl_portrait.setMinimumWidth(44)
+        row.addWidget(self.sld_portrait, 1)
+        row.addWidget(self.lbl_portrait)
+        vr.addWidget(self.cmb_portrait)
+        vr.addLayout(row)
+        ret_hint = QLabel(tr("Com uma portrait PNG transparente, por trás aparece a cor do tema."))
+        ret_hint.setStyleSheet("color:#8a90b0;")
+        ret_hint.setWordWrap(True)
+        vr.addWidget(ret_hint)
+        lay.addWidget(g_ret)
         g2 = QGroupBox(tr("Geral"))
         v = QVBoxLayout(g2)
         self.chk_splash = QCheckBox(tr("Mostrar splash screen ao iniciar"))
@@ -352,6 +377,15 @@ class HomePage(QWidget):
     def _pick_theme(self, theme_id: str):
         self.settings.set("theme", theme_id)
         theme.apply(QApplication.instance(), theme_id)
+
+    def _portrait_mode(self):
+        self.settings.set("portrait_mode", self.cmb_portrait.currentData())
+        self.portraitOptsChanged.emit()
+
+    def _portrait_opacity(self, v):
+        self.lbl_portrait.setText(f"{int(v)}%")
+        self.settings.set("portrait_opacity", int(v))
+        self.portraitOptsChanged.emit()
 
     def refresh_theme_cards(self):
         cur = theme.current().id

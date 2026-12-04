@@ -77,6 +77,7 @@ class MainWindow(QMainWindow):
         self.home.languageChanged.connect(self._set_language)
         self.home.whatsNew.connect(self.show_whatsnew)
         self.home.portraitChanged.connect(lambda: self.editor._portrait())
+        self.home.portraitOptsChanged.connect(self.editor.apply_portrait_options)
         self.editor.changed.connect(lambda: self._set_dirty(True))
         self.bg = BackgroundRender(self)             # renderização automática em segundo plano
         self.bg_label = QLabel()

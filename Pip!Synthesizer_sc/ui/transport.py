@@ -13,38 +13,58 @@ SNAPS = [("1/1", 4.0), ("1/2", 2.0), ("1/4", 1.0), ("1/8", 0.5), ("1/16", 0.25),
 
 
 class Portrait(QWidget):
-    """Retrato do cantor da faixa atual (cantos arredondados)."""
+    """Retrato do cantor da faixa atual (cantos arredondados).
 
-    def __init__(self, w: int = 112, h: int = 92, radius: float = 14.0, fit: bool = False, parent=None):
+    - set_opacity(0..100): translucidez do retrato inteiro (fundo incluído).
+    - Imagem com transparência (PNG): mostra-se inteira, sem cortar, e por trás
+      fica um retângulo com a cor do tema ativo."""
+
+    def __init__(self, w: int = 112, h: int = 92, radius: float = 14.0, fit: bool = False,
+                 parent=None, fixed: bool = True):
         super().__init__(parent)
-        self.setFixedSize(w, h)
+        if fixed:
+            self.setFixedSize(w, h)
+        else:
+            self.resize(w, h)
         self._radius, self._fit = radius, fit
         self._pm: QPixmap | None = None
+        self._alpha = False
+        self._opacity = 1.0
         theme.bus.changed.connect(self._theme)
 
     def _theme(self):
-        if self._pm is None:
-            self.update()
+        self.update()   # o fundo (cor do tema) pode mudar mesmo com a imagem carregada
 
     def set_image(self, data: bytes | None):
         pm = QPixmap()
-        self._pm = pm if data and pm.loadFromData(data) else None
+        ok = bool(data) and pm.loadFromData(data)
+        self._pm = pm if ok else None
+        self._alpha = bool(ok and pm.hasAlphaChannel())
         self.update()
+
+    def set_opacity(self, pct) -> None:
+        v = min(100, max(0, int(pct)))
+        if abs(v / 100.0 - self._opacity) > 1e-6:
+            self._opacity = v / 100.0
+            self.update()
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.setOpacity(self._opacity)
         pm = self._pm or branding.placeholder(min(self.width(), self.height()))
-        if self._fit:       # mostra a imagem inteira (sem cortar), centrada
-            pm = pm.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            r = QRectF((self.width() - pm.width()) / 2, (self.height() - pm.height()) / 2, pm.width(), pm.height())
-        else:
-            r = QRectF(0, 0, self.width(), self.height())
-            pm = pm.scaled(self.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        # imagem com transparência: mostra a inteira (sem cortar) para o fundo do tema aparecer
+        mode = Qt.KeepAspectRatio if (self._fit or (self._alpha and self._pm is not None)) \
+            else Qt.KeepAspectRatioByExpanding
+        pm = pm.scaled(self.size(), mode, Qt.SmoothTransformation)
         path = QPainterPath()
-        path.addRoundedRect(r, self._radius, self._radius)
+        path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), self._radius, self._radius)
+        if self._alpha and self._pm is not None:
+            p.setPen(Qt.NoPen)
+            p.setBrush(theme.current().panel)
+            p.drawPath(path)
         p.setClipPath(path)
-        p.drawPixmap(int(r.left() + (r.width() - pm.width()) / 2), int(r.top() + (r.height() - pm.height()) / 2), pm)
+        p.drawPixmap(int((self.width() - pm.width()) / 2), int((self.height() - pm.height()) / 2), pm)
 
 
 class BpmEdit(QLineEdit):

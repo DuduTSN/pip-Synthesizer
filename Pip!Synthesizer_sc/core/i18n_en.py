@@ -113,6 +113,13 @@ EN = {
     "Novo visual": "New look",
     "Cantores NNSVS sem ruído e mais rápidos": "NNSVS singers: no noise and faster",
     "O render dos cantores NNSVS deixou de ter o ruído da difusão (o mesmo problema que o N-Editor tinha corrigido) e passou a correr o modelo acústico com o ONNX Runtime, muito mais rápido em CPU. Na aba Motor, a nova opção «Aceleração aplicada a:» escolhe o que acelerar: por omissão só a aperiodicidade (bap) e o espetro (mgc) fica em qualidade total; escolhendo «mgc e bap» o render fica muito mais rápido.": "NNSVS rendering no longer has the diffusion noise (the same issue N-Editor had fixed) and now runs the acoustic model with ONNX Runtime, much faster on CPU. In the Engine tab, the new “Speedup applied to:” option chooses what to speed up: by default only the aperiodicity (bap), while the spectrum (mgc) stays at full quality; choosing “mgc and bap” makes rendering much faster.",
+    "Retrato do cantor à sua maneira": "Singer portrait your way",
+    "Nas Definições há o grupo «Retrato do cantor»: o retrato pode ficar sobre o piano roll, com opacidade ajustável, ou no painel lateral como antes. Com uma portrait PNG transparente, por trás fica a cor do tema.": "Settings now has a “Singer portrait” group: the portrait can sit over the piano roll, with adjustable opacity, or in the side panel as before. With a transparent PNG portrait, the theme color appears behind it.",
+    "Retrato do cantor": "Singer portrait",
+    "Sobre o piano roll": "Over the piano roll",
+    "Painel lateral": "Side panel",
+    "Opacidade:": "Opacity:",
+    "Com uma portrait PNG transparente, por trás aparece a cor do tema.": "With a transparent PNG portrait, the theme color appears behind it.",
     "Editor reorganizado": "Reorganised editor",
     "Ferramenta Borracha": "Eraser tool",
     "O programa tem um novo desenho em azul, com o tema Verde como alternativa (em Definições). Há um novo ecrã de arranque, uma nova janela «Sobre» e os logótipos novos.":
