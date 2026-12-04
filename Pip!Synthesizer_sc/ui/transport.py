@@ -15,18 +15,18 @@ SNAPS = [("1/1", 4.0), ("1/2", 2.0), ("1/4", 1.0), ("1/8", 0.5), ("1/16", 0.25),
 class Portrait(QWidget):
     """Retrato do cantor da faixa atual (cantos arredondados).
 
-    - set_opacity(0..100): translucidez do retrato inteiro (fundo incluído).
-    - Imagem com transparência (PNG): mostra-se inteira, sem cortar, e por trás
-      fica um retângulo com a cor do tema ativo."""
+    - fit=True: mostra a imagem inteira (sem cortar); fit=False: cobre o retângulo.
+    - bg=True: com imagem transparente (PNG), por trás um retângulo com a cor do tema.
+    - set_opacity(0..100): translucidez (usada só no retrato sobre o piano roll)."""
 
     def __init__(self, w: int = 112, h: int = 92, radius: float = 14.0, fit: bool = False,
-                 parent=None, fixed: bool = True):
+                 parent=None, fixed: bool = True, bg: bool = False):
         super().__init__(parent)
         if fixed:
             self.setFixedSize(w, h)
         else:
             self.resize(w, h)
-        self._radius, self._fit = radius, fit
+        self._radius, self._fit, self._bg = radius, fit, bg
         self._pm: QPixmap | None = None
         self._alpha = False
         self._opacity = 1.0
@@ -53,13 +53,11 @@ class Portrait(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setOpacity(self._opacity)
         pm = self._pm or branding.placeholder(min(self.width(), self.height()))
-        # imagem com transparência: mostra a inteira (sem cortar) para o fundo do tema aparecer
-        mode = Qt.KeepAspectRatio if (self._fit or (self._alpha and self._pm is not None)) \
-            else Qt.KeepAspectRatioByExpanding
+        mode = Qt.KeepAspectRatio if self._fit else Qt.KeepAspectRatioByExpanding
         pm = pm.scaled(self.size(), mode, Qt.SmoothTransformation)
         path = QPainterPath()
         path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), self._radius, self._radius)
-        if self._alpha and self._pm is not None:
+        if self._bg and self._alpha and self._pm is not None:
             p.setPen(Qt.NoPen)
             p.setBrush(theme.current().panel)
             p.drawPath(path)

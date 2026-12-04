@@ -103,8 +103,8 @@ class EditorPage(QWidget):
         lay.setContentsMargins(10, 10, 10, 6)
         lay.setSpacing(8)
         # coluna da direita: retrato do cantor (portrait.png / image= do character.txt)
-        # fit=False → cobrir todo o retângulo (KeepAspectRatioByExpanding)
-        self.portrait = Portrait(196, 250, 16, fit=False)
+        # fit=False → cobrir todo o retângulo (KeepAspectRatioByExpanding); opacidade sempre 100%
+        self.portrait = Portrait(196, 250, 16, fit=False, bg=True)
         self.singer_lbl = QLabel()
         self.singer_lbl.setAlignment(Qt.AlignCenter)
         self.singer_lbl.setWordWrap(True)
@@ -213,8 +213,8 @@ class EditorPage(QWidget):
         except Exception:  # noqa: BLE001
             mode, op = "roll", 100
         self._on_roll = mode != "panel"
-        self.portrait.set_opacity(op)
-        self.p_over.set_opacity(op)
+        self.portrait.set_opacity(100)          # painel: sempre opacidade normal
+        self.p_over.set_opacity(op)             # sobre o piano roll: opacidade à escolha do utilizador
         self.side.setVisible(not self._on_roll)
         self._portrait()
         self._place_overlay()
