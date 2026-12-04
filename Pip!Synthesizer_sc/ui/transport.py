@@ -1,7 +1,7 @@
 """Barra de transporte à Vocaloid: botões, visor LCD (tempo, compasso, BPM, snap) e retrato."""
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QVBoxLayout, QWidget)
@@ -48,21 +48,33 @@ class Portrait(QWidget):
             self._opacity = v / 100.0
             self.update()
 
+    def _render_pixmap(self) -> QPixmap:
+        """Imagem escalada para o tamanho do widget, em píxeis reais do ecrã (nítida em ecrãs de alta densidade)."""
+        src = self._pm or branding.placeholder(min(self.width(), self.height()))
+        dpr = self.devicePixelRatioF() or 1.0
+        tw = max(1, round(self.width() * dpr))
+        th = max(1, round(self.height() * dpr))
+        mode = Qt.KeepAspectRatio if self._fit else Qt.KeepAspectRatioByExpanding
+        pm = src.scaled(tw, th, mode, Qt.SmoothTransformation)
+        pm.setDevicePixelRatio(dpr)
+        return pm
+
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.setOpacity(self._opacity)
-        pm = self._pm or branding.placeholder(min(self.width(), self.height()))
-        mode = Qt.KeepAspectRatio if self._fit else Qt.KeepAspectRatioByExpanding
-        pm = pm.scaled(self.size(), mode, Qt.SmoothTransformation)
+        pm = self._render_pixmap()
         path = QPainterPath()
         path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), self._radius, self._radius)
-        if self._bg and self._alpha and self._pm is not None:
+        if self._bg and self._pm is not None:
             p.setPen(Qt.NoPen)
             p.setBrush(theme.current().panel)
             p.drawPath(path)
         p.setClipPath(path)
-        p.drawPixmap(int((self.width() - pm.width()) / 2), int((self.height() - pm.height()) / 2), pm)
+        dpr = pm.devicePixelRatio() or 1.0
+        p.drawPixmap(QPointF((self.width() - pm.width() / dpr) / 2,
+                             (self.height() - pm.height() / dpr) / 2), pm)
 
 
 class BpmEdit(QLineEdit):
