@@ -4,4 +4,5 @@ scipy>=1.10
 soundfile>=0.12
 cryptography>=41
 onnxruntime>=1.16
+onnx>=1.14
 pyyaml>=6

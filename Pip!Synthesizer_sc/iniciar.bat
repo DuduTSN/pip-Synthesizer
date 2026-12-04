@@ -12,7 +12,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-python -c "import PySide6, numpy, scipy, soundfile, cryptography, onnxruntime, yaml" >nul 2>nul
+python -c "import PySide6, numpy, scipy, soundfile, cryptography, onnxruntime, onnx, yaml" >nul 2>nul
 if errorlevel 1 (
     echo A instalar dependencias ^(so na primeira vez^)...
     python -m pip install --upgrade pip

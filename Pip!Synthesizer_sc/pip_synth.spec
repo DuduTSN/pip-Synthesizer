@@ -7,7 +7,7 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 sys.path.insert(0, os.path.abspath("vendor"))   # para o collect_submodules("tsdevkit") achar o pacote
 
 datas, binaries, hiddenimports = [], [], []
-for pkg in ("soundfile", "cryptography", "onnxruntime", "yaml",
+for pkg in ("soundfile", "cryptography", "onnxruntime", "onnx", "yaml",
             "torch", "nnsvs", "nnmnkwii", "utaupy", "hydra", "omegaconf",   # NNSVS / ENUNU
             "pysptk", "pyworld",
             # importados pelo nnsvs.svs em runtime (sem eles o exe rebenta ao sintetizar)

@@ -147,6 +147,10 @@ class EngineTab(QWidget):
         f.addRow(tr("Expressividade do pitch:"), self.ds_pitch_expr)
         f.addRow("", self.ds_var_params)
         self.nn_speedup = QSpinBox(minimum=1, maximum=100, specialValueText=tr("1 (todos os passos)"))
+        self.nn_targets = QComboBox()
+        self.nn_targets.addItem(tr("bap (aperiodicidade, recomendado)"), "bap")
+        self.nn_targets.addItem(tr("mgc e bap (mais rápido)"), "all")
+        self.nn_targets.addItem(tr("mgc (espetro)"), "mgc")
         self.nn_cores = QSpinBox(minimum=0, maximum=128, specialValueText=tr("todos"))
         self.nn_threads = QSpinBox(minimum=0, maximum=128, specialValueText=tr("automático"))
         self.nn_parallel = QSpinBox(minimum=1, maximum=8)
@@ -160,6 +164,7 @@ class EngineTab(QWidget):
         nn_hint.setWordWrap(True)
         f.addRow(nn_hint)
         f.addRow(tr("Aceleração dos passos (difusão):"), self.nn_speedup)
+        f.addRow(tr("Aceleração aplicada a:"), self.nn_targets)
         f.addRow(tr("Núcleos do processador:"), self.nn_cores)
         f.addRow(tr("Threads de cálculo:"), self.nn_threads)
         f.addRow(tr("Frases em paralelo:"), self.nn_parallel)
@@ -195,7 +200,7 @@ class EngineTab(QWidget):
         top = QVBoxLayout(self)
         top.addWidget(scroll)
 
-        for w in (self.ph, self.rs, self.w_f0):
+        for w in (self.ph, self.rs, self.w_f0, self.nn_targets):
             w.currentIndexChanged.connect(self._changed)
         for w in (self.porta, self.gap, self.hum, self.vdepth, self.vrate, self.vdelay, self.level, self.threads,
                   self.ds_steps, self.ds_speedup, self.ds_max_cons, self.ds_cons_scale, self.ds_min_vowel, self.ds_pitch_expr,
@@ -236,6 +241,7 @@ class EngineTab(QWidget):
             "ds_variance": self.ds_variance.isChecked(), "ds_var_dur": self.ds_var_dur.isChecked(), "ds_var_pitch": self.ds_var_pitch.isChecked(),
             "ds_var_params": self.ds_var_params.isChecked(), "ds_pitch_expr": self.ds_pitch_expr.value(),
             "nn_speedup": self.nn_speedup.value(), "nn_cores": self.nn_cores.value(),
+            "nn_targets": self.nn_targets.currentData(),
             "nn_threads": self.nn_threads.value(), "nn_parallel": self.nn_parallel.value(),
             "nn_style": self.nn_style.value(), "nn_min_vowel": self.nn_min_vowel.value(), "nn_align_vowel": self.nn_align_vowel.isChecked(), "user_dict": self.user_dict.toPlainText(),
         }
@@ -264,6 +270,7 @@ class EngineTab(QWidget):
             self.ds_var_dur.setChecked(bool(o["ds_var_dur"])); self.ds_var_pitch.setChecked(bool(o["ds_var_pitch"]))
             self.ds_var_params.setChecked(bool(o["ds_var_params"])); self.ds_pitch_expr.setValue(int(o["ds_pitch_expr"]))
             self.nn_speedup.setValue(int(o["nn_speedup"])); self.nn_cores.setValue(int(o["nn_cores"]))
+            self.nn_targets.setCurrentIndex(max(0, self.nn_targets.findData(str(o.get("nn_targets", "bap")))))
             self.nn_threads.setValue(int(o["nn_threads"])); self.nn_parallel.setValue(int(o["nn_parallel"]))
             self.nn_style.setValue(int(o["nn_style"]))
             self.nn_min_vowel.setValue(int(o["nn_min_vowel"]))

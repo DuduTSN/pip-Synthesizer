@@ -17,6 +17,14 @@ from core.i18n import tr
 def releases() -> list[tuple[str, list[tuple[str, str]]]]:
     """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
     return [
+        ("0.10", [
+            (tr("Cantores NNSVS sem ruído e mais rápidos"),
+             tr("O render dos cantores NNSVS deixou de ter o ruído da difusão (o mesmo problema que o N-Editor tinha "
+                "corrigido) e passou a correr o modelo acústico com o ONNX Runtime, muito mais rápido em CPU. Na aba "
+                "Motor, a nova opção «Aceleração aplicada a:» escolhe o que acelerar: por omissão só a aperiodicidade "
+                "(bap) e o espetro (mgc) fica em qualidade total; escolhendo «mgc e bap» o render fica muito mais "
+                "rápido.")),
+        ]),
         ("0.9", [
             (tr("Novo visual"),
              tr("O programa tem um novo desenho em azul, com o tema Verde como alternativa (em Definições). Há um novo ecrã de arranque, uma nova janela «Sobre» e os logótipos novos.")),

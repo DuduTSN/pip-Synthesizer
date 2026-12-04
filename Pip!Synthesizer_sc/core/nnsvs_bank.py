@@ -63,14 +63,182 @@ def apply_perf(opts: dict, parallel: int = 1):
             pass
 
 
-def apply_speedup(svs, speedup: int):
-    """Passos da difusão do modelo acústico: speedup N usa o PLMS e corre K/N passos (1 = todos)."""
+def _diffusion_interval(speedup: int, k_step: int) -> int | None:
+    """Intervalo do loop intercalado da difusão para «speedup»: ~K/speedup passos.
+
+    speedup <= 1 → None (DDPM completo, todos os passos). O mínimo são 2 passos:
+    com 1 só passo o loop fica só em t=0 e o ruído é tratado como limpo (quebra)."""
+    speedup, k = int(speedup), int(k_step)
+    if speedup <= 1 or k <= 0:
+        return None
+    return max(1, min(speedup, max(1, k // 2)))
+
+
+def _bind_eta1_sampler(g, extract_fn):
+    """Substitui o p_sample_plms (PLMS do nnsvs) pelo amostrador η=1 do N-Editor.
+
+    É o que elimina o ruído («ventoinha») dos renders NNSVS com poucos passos: o
+    PLMS do nnsvs (1) não faz clamp do x0 a [-1,1] (o DDPM usa clip_denoised=True)
+    e (2) devolve x inalterado na chamada final (t=0), deixando passar o ruído
+    σ(t=0). Aqui o x0 é clampado e a chamada final devolve o x0 previsto; o η=1
+    ancestral intercalado injeta ruído novo a cada passo, como o DDPM (interval=1
+    é distribuição idêntica ao DDPM)."""
+    import types
+
+    import torch
+
+    @torch.no_grad()
+    def eta1_step(self, x, t, interval, cond):
+        t_prev = torch.max(t - interval, torch.zeros_like(t))
+        a_t = extract_fn(self.alphas_cumprod, t, x.shape)
+        a_prev = extract_fn(self.alphas_cumprod, t_prev, x.shape)
+        sqrt_a_t = a_t.sqrt()
+        sqrt_one_minus_a_t = (1 - a_t).sqrt().clamp(min=1e-8)
+        noise_pred = self.denoise_fn(x, t, cond=cond)
+        x0_hat = ((x - sqrt_one_minus_a_t * noise_pred) / sqrt_a_t).clamp(-1.0, 1.0)
+        if bool((t == 0).all()):
+            return x0_hat
+        eps_eff = (x - sqrt_a_t * x0_hat) / sqrt_one_minus_a_t
+        sigma2 = ((1 - a_prev) / (1 - a_t)).clamp(min=0.0) \
+            * (1 - a_t / a_prev).clamp(min=0.0)
+        dir_coef = (1 - a_prev - sigma2).clamp(min=0.0).sqrt()
+        return (a_prev.sqrt() * x0_hat + dir_coef * eps_eff
+                + sigma2.sqrt() * torch.randn_like(x))
+
+    g.p_sample_plms = types.MethodType(eta1_step, g)
+
+
+def apply_speedup(svs, speedup: int, targets: str = "bap"):
+    """Passos da difusão do modelo acústico (~K/speedup passos; 1 = todos os passos).
+
+    targets: «bap» (padrão do N-Editor: só a aperiodicidade acelera e o mgc fica em
+    qualidade total), «all» (as duas correntes) ou «mgc». As correntes sem
+    aceleração ficam em DDPM completo, com o amostrador original do nnsvs."""
     am = getattr(svs, "acoustic_model", None)
     if am is None:
         return
-    for m in am.modules():
-        if hasattr(m, "pndm_speedup") and hasattr(m, "K_step"):
-            m.pndm_speedup = int(speedup) if int(speedup) > 1 else None
+    try:
+        from nnsvs.diffsinger.diffusion import GaussianDiffusion, extract
+    except Exception:  # noqa: BLE001 (nnsvs sem difusão: deixa como está)
+        return
+    targets = (targets or "bap").lower()
+    for name, m in am.named_modules():
+        if not isinstance(m, GaussianDiffusion):
+            continue
+        short = name.rsplit(".", 1)[-1]
+        interval = _diffusion_interval(speedup, getattr(m, "K_step", 100) or 100) \
+            if (targets == "all" or targets in short) else None
+        if interval is None:
+            m.pndm_speedup = None                    # DDPM completo (todos os passos)
+            m.__dict__.pop("p_sample_plms", None)    # volta ao amostrador da classe
+        else:
+            _bind_eta1_sampler(m, extract)
+            m.pndm_speedup = interval
+
+
+# ──────────────────────────────────────────────────────────────────
+# ONNX Runtime como denoiser da difusão (CPU ~2,4× mais rápido por passo)
+# ──────────────────────────────────────────────────────────────────
+
+def _denoiser_hash(module) -> str:
+    """Hash dos pesos do denoiser: chave da cache ONNX (muda se o modelo mudar)."""
+    h = hashlib.blake2b(digest_size=12)
+    for k, v in module.state_dict().items():
+        h.update(k.encode("utf-8"))
+        h.update(v.detach().cpu().numpy().tobytes())
+    return h.hexdigest()
+
+
+def _export_denoiser_onnx(denoiser, out_path: str) -> None:
+    """Exporta o DiffNet para ONNX com o comprimento T dinâmico (uma vez por pesos)."""
+    import torch
+    denoiser = denoiser.eval()
+    in_dim = int(denoiser.in_dim)
+    hidden = int(denoiser.residual_layers[0].conditioner_projection.weight.shape[1])
+    spec = torch.randn(1, 1, in_dim, 64)
+    step = torch.full((1,), 1, dtype=torch.long)
+    cond = torch.randn(1, hidden, 64)
+    tmp = f"{out_path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    kw = dict(input_names=["spec", "step", "cond"], output_names=["noise"],
+              dynamic_axes={"spec": {3: "T"}, "cond": {2: "T"}, "noise": {3: "T"}},
+              opset_version=17)
+    try:
+        with torch.no_grad():
+            try:
+                torch.onnx.export(denoiser, (spec, step, cond), tmp, dynamo=False, **kw)
+            except TypeError:   # torch antigo: sem o argumento dynamo
+                torch.onnx.export(denoiser, (spec, step, cond), tmp, **kw)
+        os.replace(tmp, out_path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+class _OnnxDenoiser:
+    """Denoiser em ONNX Runtime com a mesma chamada (spec, step, cond=…) do torch.
+
+    Se a sessão falhar, cai para o denoiser torch original."""
+
+    def __init__(self, session, torch_denoiser):
+        self._sess = session
+        self._torch = torch_denoiser
+
+    def __call__(self, spec, step, cond=None):
+        import torch
+        try:
+            out = self._sess.run(None, {"spec": spec.detach().contiguous().numpy(),
+                                        "step": step.detach().contiguous().numpy(),
+                                        "cond": cond.detach().contiguous().numpy()})[0]
+            return torch.from_numpy(out)
+        except Exception:  # noqa: BLE001 (tenta o torch antes de rebentar)
+            return self._torch(spec, step, cond=cond)
+
+
+def apply_onnx_denoiser(svs) -> bool:
+    """Passa os denoisers da difusão para ONNX Runtime (aceleração da CPU).
+
+    Exporta para ~/.pip_synth/onnx_denoiser/ (chave = hash dos pesos) e só tenta
+    uma vez por instância do modelo. Se faltar onnxruntime/onnx ou a exportação
+    falhar, fica tudo como estava (torch) — a síntese nunca falha por isto."""
+    am = getattr(svs, "acoustic_model", None)
+    if am is None or getattr(svs, "_pip_onnx", False):
+        return False
+    svs._pip_onnx = True     # uma tentativa por instância (não repete a cada frase)
+    try:
+        import onnxruntime as ort
+        import torch
+        from nnsvs.diffsinger.diffusion import GaussianDiffusion
+    except Exception:  # noqa: BLE001
+        return False
+    root = os.path.join(os.path.expanduser("~"), ".pip_synth", "onnx_denoiser")
+    wrapped = False
+    try:
+        os.makedirs(root, exist_ok=True)
+        for _name, m in am.named_modules():
+            if not isinstance(m, GaussianDiffusion):
+                continue
+            den = m.denoise_fn
+            if not isinstance(den, torch.nn.Module):
+                continue      # já trocado
+            try:
+                path = os.path.join(root, f"{_denoiser_hash(den)}.onnx")
+                if not os.path.isfile(path):
+                    _export_denoiser_onnx(den, path)
+                so = ort.SessionOptions()
+                so.log_severity_level = 3
+                sess = ort.InferenceSession(path, so, providers=["CPUExecutionProvider"])
+            except Exception:  # noqa: BLE001 (sem aceleração: fica o torch)
+                continue
+            # atribuir um não-Module a um atributo de módulo: tirar de _modules primeiro
+            m._modules.pop("denoise_fn", None)
+            m.denoise_fn = _OnnxDenoiser(sess, den)
+            wrapped = True
+    except Exception:  # noqa: BLE001
+        return wrapped
+    return wrapped
 
 
 def find_model_dir(path: str) -> str | None:
@@ -505,6 +673,7 @@ def _render_phrase(bank: NNSVSBank, phrase, tempo, opts, slot: int = 0):
     spb = 60.0 / tempo
     key = hashlib.sha1(repr((bank.signature(), tempo, [(round(n.start, 4), round(n.length, 4), n.pitch, n.lyric, n.phonemes)
                                                        for n in phrase], opts.get("nn_style", 0), int(opts.get("nn_speedup", 1)),
+                                                       str(opts.get("nn_targets", "bap")),
                                                        int(opts.get("nn_min_vowel", 0)), bool(opts.get("nn_align_vowel", False)))).encode()).hexdigest()
     if key in bank._cache:
         return bank._cache[key]
@@ -537,7 +706,8 @@ def _render_phrase(bank: NNSVSBank, phrase, tempo, opts, slot: int = 0):
     svs = bank.svs(slot)
     _debug_dump(svs, phrase, tempo, ust_text, lab_text, labels)
     with bank._locks[slot]:
-        apply_speedup(svs, int(opts.get("nn_speedup", 1)))
+        apply_speedup(svs, int(opts.get("nn_speedup", 1)), str(opts.get("nn_targets", "bap")))
+        apply_onnx_denoiser(svs)
         _set_timing_fixes(svs, bool(opts.get("nn_align_vowel", False)), int(opts.get("nn_min_vowel", 0)))
         wav, sr = svs.svs(labels, vocoder_type="auto", post_filter_type="gv",
                                  style_shift=int(opts.get("nn_style", 0)),
@@ -597,6 +767,7 @@ def render_notes(bank: NNSVSBank, notes, tempo, opts, progress=None, pitch=None,
         key = hashlib.sha1(repr((bank.signature(), tempo,
                                  [(round(n.start, 4), round(n.length, 4), n.pitch, n.lyric, n.phonemes)
                                   for n in ph], opts.get("nn_style", 0), int(opts.get("nn_speedup", 1)),
+                                 str(opts.get("nn_targets", "bap")),
                                  int(opts.get("nn_min_vowel", 0)),
                                  bool(opts.get("nn_align_vowel", False)))).encode()).hexdigest()
         return key in bank._cache

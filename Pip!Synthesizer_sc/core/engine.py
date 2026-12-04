@@ -42,7 +42,8 @@ DEFAULT_ENGINE = {
     "ds_var_params": True,     # DiffSinger: usa o modelo de variância (dsvariance): energia, respiração, voicing, tensão
     "user_dict": "",            # dicionário do utilizador: linhas «letra = fonemas» (todos os motores)
     "nn_style": 0,             # NNSVS: style shift (semitons de «estilo» do modelo)
-    "nn_speedup": 1,           # NNSVS: aceleração da difusão (1 = todos os passos; N = K/N passos)
+    "nn_speedup": 10,          # NNSVS: aceleração da difusão (1 = todos os passos; N = ~K/N passos)
+    "nn_targets": "bap",       # NNSVS: correntes aceleradas: «bap» (padrão do N-Editor), «all» ou «mgc»
     "nn_cores": 0,             # NNSVS: núcleos do processador a usar (0 = todos)
     "nn_threads": 0,           # NNSVS: threads de cálculo do torch (0 = automático)
     "ds_cons_scale": 100,      # DiffSinger: escala (%) das consoantes de entrada (menos = consoantes mais curtas)
