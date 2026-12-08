@@ -434,4 +434,6 @@ JA = {
     '● Esta parte ainda está a renderizar! Espera! ({pct}%)': '● This part is still rendering! Please wait! ({pct}%)',
     '⚠ A renderização em segundo plano falhou (carregue em play para ver o erro)': '⚠ Background rendering failed (press play to see the error)',
     '✓ Renderização pronta': '✓ Rendering ready',
+    "O cantor da faixa impõe o motor {name} — a escolha está bloqueada neste projeto.": "このトラックの歌手が {name} エンジンを指定しています。このプロジェクトでは選択を変更できません。",
+    "{name} (imposto pelo cantor)": "{name}（歌手が指定）",
 }

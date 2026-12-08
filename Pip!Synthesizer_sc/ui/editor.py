@@ -33,6 +33,7 @@ class EditorPage(QWidget):
         self.project = Project()
         self.current = 0
         self.portrait_provider = lambda path: None
+        self.engine_sync = lambda path: None   # main_window: bloqueia o motor se o cantor impõe
 
         self.transport = TransportBar()
         self.roll = PianoRoll(self.project)
@@ -256,10 +257,15 @@ class EditorPage(QWidget):
         elif info.get("diffsinger"):
             name = "DiffSinger"
         else:
-            rid = {**core_engine.DEFAULT_ENGINE, **(self.project.engine or {})}.get("resampler", "")
+            eid = str(info.get("engine") or "")
+            rid = eid if eid in RESAMPLERS else \
+                {**core_engine.DEFAULT_ENGINE, **(self.project.engine or {})}.get("resampler", "")
             cls = RESAMPLERS.get(rid)
             name = tr(cls.name) if cls else str(rid)
+            if eid in RESAMPLERS:
+                name = tr("{name} (imposto pelo cantor)", name=name)
         self.transport.set_engine(name, VERSION)
+        self.engine_sync(t.singer_path)
 
     def _view(self):
         self.ruler.update()

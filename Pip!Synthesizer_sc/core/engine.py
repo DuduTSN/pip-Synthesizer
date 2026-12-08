@@ -69,6 +69,29 @@ def merged(opts: dict | None) -> dict:
     return out
 
 
+def forced_engine(bank) -> str:
+    """Motor imposto pelo voicebank (`engine=` no config.ini / cabeçalho do .chrvoice).
+
+    Devolve o id do resampler, ou «» quando o cantor é livre (ou o id é desconhecido).
+    """
+    meta = getattr(bank, "meta", None)
+    if not isinstance(meta, dict):
+        return ""
+    eid = str(meta.get("engine") or "").strip()
+    eid = LEGACY_IDS.get(eid, eid)
+    return eid if eid in RESAMPLERS else ""
+
+
+def apply_forced(opts: dict, bank) -> dict:
+    """Opts com o resampler imposto pelo cantor — a escolha do projeto não manda aqui."""
+    eid = forced_engine(bank)
+    if not eid or opts.get("resampler") == eid:
+        return opts
+    out = dict(opts)
+    out["resampler"] = eid
+    return out
+
+
 from core.diffsinger import Cancelled, DiffSingerBank, render_notes  # noqa: E402
 from core.nnsvs_bank import NNSVSBank, render_notes as nn_render_notes  # noqa: E402
 from core.hts_bank import HTSBank, render_notes as hts_render_notes  # noqa: E402
@@ -135,10 +158,12 @@ def render_project(project, banks, progress=None, from_sec=0.0, cancel=None):
         if progress:
             def cb(a, b, k=k):
                 progress(k * 1000 + int(1000 * a / max(b, 1)), n * 1000)
+        # o cantor pode impor o motor («engine=» no config.ini): manda mais que o projeto
+        topts = apply_forced(opts, entry[0])
         if getattr(t, "track_type", "song") == "talk":
-            audio, miss = render_talk_track(opts, t, project.tempo, entry[0], entry[1], cb, cancel)
+            audio, miss = render_talk_track(topts, t, project.tempo, entry[0], entry[1], cb, cancel)
         else:
-            audio, miss = render_track(opts, t.notes, project.tempo, entry[0], entry[1],
+            audio, miss = render_track(topts, t.notes, project.tempo, entry[0], entry[1],
                                        cb, t.pitch, cancel, from_sec)
         missing |= set(miss) if not isinstance(miss, set) else miss
         ang = (max(-1.0, min(1.0, t.pan)) + 1.0) * np.pi / 4.0  # pan com potência constante
@@ -193,7 +218,8 @@ def prerender_project(project, banks, progress=None, cancel=None, first_sec=0.0,
         if not entry:
             continue
         ds = isinstance(entry[0], (DiffSingerBank, NNSVSBank, HTSBank))
-        if ds or (opts["resampler"] == "external" and bool(getattr(entry[0].source, "root", None))):
+        if ds or (apply_forced(opts, entry[0])["resampler"] == "external"
+                  and bool(getattr(entry[0].source, "root", None))):
             todo.append((t, entry))
 
     if not todo:
@@ -213,8 +239,8 @@ def prerender_project(project, banks, progress=None, cancel=None, first_sec=0.0,
                 progress(k * 1000 + int(1000 * a / max(b, 1)), n * 1000)
         # first_sec: prioridade ao que está à frente do cursor; skip_earlier=False
         # deixa o motor tratar o resto se o orçamento permitir
-        render_track(opts, t.notes, project.tempo, entry[0], entry[1], cb, t.pitch, cancel,
-                     first_sec, skip_earlier=False, collect=False)
+        render_track(apply_forced(opts, entry[0]), t.notes, project.tempo, entry[0], entry[1],
+                     cb, t.pitch, cancel, first_sec, skip_earlier=False, collect=False)
         if opts.get("_prerender_more"):
             more = True
         if opts["_prerender_done"] >= opts["_prerender_budget"]:

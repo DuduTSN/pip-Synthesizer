@@ -429,4 +429,6 @@ ES = {
     '● Esta parte ainda está a renderizar! Espera! ({pct}%)': '● This part is still rendering! Please wait! ({pct}%)',
     '⚠ A renderização em segundo plano falhou (carregue em play para ver o erro)': '⚠ Background rendering failed (press play to see the error)',
     '✓ Renderização pronta': '✓ Rendering ready',
+    "O cantor da faixa impõe o motor {name} — a escolha está bloqueada neste projeto.": "El cantor de la pista impone el motor {name} — la elección está bloqueada en este proyecto.",
+    "{name} (imposto pelo cantor)": "{name} (impuesto por el cantor)",
 }

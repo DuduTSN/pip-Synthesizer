@@ -71,6 +71,7 @@ class Library:
             h = crypto.read_header(path)
             return {"name": h.get("name", os.path.basename(path)),
                     "author": h.get("author", ""), "description": h.get("description", ""),
+                    "engine": h.get("engine", ""),
                     "encrypted": True, "protected": h["protected"], "path": path}
         if is_hts_bank(path):
             m = hts_meta(path)
@@ -95,6 +96,7 @@ class Library:
                 meta, _ = parse_config(decode_text(f.read()))
         return {"name": meta.get("name", os.path.basename(path.rstrip("/\\"))),
                 "author": meta.get("author", ""), "description": meta.get("description", ""),
+                "engine": meta.get("engine", ""),
                 "encrypted": False, "protected": False, "path": path}
 
     def set_portrait(self, path: str, image_path: str | None):

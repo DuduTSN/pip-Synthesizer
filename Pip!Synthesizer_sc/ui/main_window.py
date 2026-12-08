@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QInputDialog,
 from scipy.io import wavfile
 
 from core import engine
+from core.resamplers import RESAMPLERS
 from core.importers import IMPORT_EXTS, import_file
 from core.i18n import LANGUAGES, tr, tr_in
 from core.project import Project
@@ -50,6 +51,7 @@ class MainWindow(QMainWindow):
         self.path: str | None = None
         self.dirty = False
         self.banks: dict[str, tuple] = {}   # caminho do cantor -> (VoiceBank, Synthesizer)
+        self._forced_engine = ""            # motor imposto pelo cantor da faixa atual («engine=»)
         self._workers: list[Worker] = []
         self._fade = None
         self._restart = False   # reiniciar depois de fechar (mudança de idioma)
@@ -68,6 +70,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.stack)
         self.engine_dlg = EngineDialog(self)
         self.engine_dlg.tab.engineChanged.connect(self._engine_changed)
+        self.editor.engine_sync = self._sync_forced_engine   # cantor que impõe o motor
 
         self.home.newProject.connect(self.new_project)
         self.home.openProject.connect(self.open_project)
@@ -449,16 +452,49 @@ class MainWindow(QMainWindow):
         return self.save()
 
     def _engine_changed(self, opts: dict):
-        if self.project is not None:
-            self.project.engine = opts
-            self.editor.refresh_engine_info()
-            self._set_dirty(True)
-            self.bg.schedule()
+        if self.project is None:
+            return
+        if self._forced_engine:
+            opts = {**opts, "resampler": self._forced_engine}   # o cantor manda, não o projeto
+        self.project.engine = opts
+        self.editor.refresh_engine_info()
+        self._set_dirty(True)
+        self.bg.schedule()
+
+    def _forced_of(self, path: str | None) -> tuple[str, str]:
+        """(id, nome) do motor que o cantor impõe («engine=»), ou ("", "") se for livre."""
+        if not path:
+            return "", ""
+        eid = ""
+        try:
+            if path in self.banks:
+                eid = str((getattr(self.banks[path][0], "meta", None) or {}).get("engine", ""))
+            else:
+                eid = str(self.lib.info(path).get("engine", "") or "")
+        except Exception:  # noqa: BLE001
+            return "", ""
+        cls = RESAMPLERS.get(eid)
+        return (eid, tr(cls.name)) if cls else ("", "")
+
+    def _sync_forced_engine(self, path: str | None) -> str:
+        """Bloqueia a escolha do resampler na aba Motor se o cantor impõe um motor."""
+        eid, name = self._forced_of(path)
+        self._forced_engine = eid
+        dlg = getattr(self, "engine_dlg", None)
+        if dlg is not None:
+            dlg.tab.set_forced(eid, name)
+        return eid
 
     def _open_engine(self):
         if self.project is None:
             return
         self.engine_dlg.tab.set_engine(self.project.engine)
+        try:
+            t = self.project.tracks[self.editor.current]
+            path = t.singer_path
+        except Exception:  # noqa: BLE001
+            path = None
+        self._sync_forced_engine(path)
         self.engine_dlg.show()
         self.engine_dlg.raise_()
 

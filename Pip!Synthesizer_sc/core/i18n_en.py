@@ -545,4 +545,6 @@ EN = {
     "O ficheiro foi adicionado à lista.\n\nNota: .tsvoice / .htsvoice são modelos HTS paramétricos. O motor deste programa sintetiza voicebanks UTAU (.chrvoice / pasta com wavs), DiffSinger e NNSVS.\n\nO modelo f803 (HTS_SVSS) não é compatível com a síntese atual. Usa um banco UTAU ou .chrvoice para cantar.":
         "The file was added to the list.\n\nNote: .tsvoice / .htsvoice are parametric HTS models. This program’s engine synthesizes UTAU voicebanks (.chrvoice / folders with wavs), DiffSinger and NNSVS.\n\nThe f803 (HTS_SVSS) model is not compatible with the current synthesis. Use a UTAU or .chrvoice bank to sing.",
     "Voice HTS": "HTS Voice",
+    "O cantor da faixa impõe o motor {name} — a escolha está bloqueada neste projeto.": "This track's singer imposes the {name} engine — the choice is locked in this project.",
+    "{name} (imposto pelo cantor)": "{name} (imposed by the singer)",
 }

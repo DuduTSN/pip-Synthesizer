@@ -65,6 +65,15 @@ e, opcionalmente, metadados no topo:
     name=Nome
     author=Autor
     description=Texto
+    engine=psola_phrase
+
+`engine=` é opcional e **impõe o motor de síntese**: se o cantor o tiver, o programa renderiza
+sempre com esse resampler (`psola_phrase`, `psola_note`, `world_phrase`, `world_note`,
+`external`), a escolha da aba Motor fica bloqueada (Ctrl+E) e a barra de topo indica
+«(imposto pelo cantor)». Sem `engine=` (ou com um valor vazio/desconhecido) quem abre a
+música escolhe livremente. Nas faixas de fala (TALK VOICE) o motor imposto só se aplica se
+for PSOLA; caso contrário usa-se o PSOLA por frases, o motor dedicado da fala.
+O PSOLA DevKit escreve esta linha na página «Banco».
 
 Também são lidos `character.txt` (name=) e `image.png`/`icon.png` (retrato).
 Codificações aceites: UTF-8, Shift-JIS, CP1252.
@@ -149,6 +158,14 @@ experimental e instável.
 - Limite do PSOLA: dá o melhor resultado quando o pitch pedido está perto do pitch em que a
   amostra foi gravada (até ~±5 semitons); para tons muito diferentes use amostras multi-pitch
   (sufixo de alias).
+
+**Motor imposto pelo cantor.** Se o voicebank trouxer `engine=` no `config.ini` (ou no
+cabeçalho do `.chrvoice`), a escolha de resampler do projeto é ignorada: o programa
+renderiza **sempre** com esse motor, o campo *Resampler* da aba fica desativado com o aviso
+«O cantor da faixa impõe o motor …» e a barra de topo passa a mostrar
+«(imposto pelo cantor)». Trocar de cantor troca o motor imposto e a escolha continua
+bloqueada. Os restantes campos da aba (phonemizer, transições, WORLD, cache…) continuam
+livres. Ver também *Voicebank (pasta)*, em cima.
 
 Para adicionar um phonemizer/resampler próprio, crie uma classe em `core/phonemizers.py` ou
 `core/resamplers.py` e registe-a em `PHONEMIZERS` / `RESAMPLERS`; aparece automaticamente na aba.

@@ -306,18 +306,18 @@ def sync_notes_to_track(track: Track, tempo: float = 120.0) -> list[Note]:
 def render_talk_track(opts: dict, track: Track, tempo: float, bank, synth,
                       progress=None, cancel=None) -> tuple[np.ndarray, set]:
     """Sintetiza uma faixa TALK VOICE. Devolve (áudio mono, tokens sem alias)."""
-    from core.engine import render_track
+    from core.engine import forced_engine, render_track
 
     notes = sync_notes_to_track(track, tempo=tempo)
     if not notes:
         return np.zeros(SR // 2, dtype=np.float32), set()
 
     talk_opts = dict(opts)
-    if talk_opts.get("resampler") not in ("psola_phrase", "psola_note"):
-        talk_opts["resampler"] = "psola_phrase"
+    # Motor TALK dedicado: PSOLA por frases — ou o motor PSOLA que o cantor impôs
+    # («engine=»). WORLD e resampler externo não servem à fala.
+    eid = forced_engine(bank)
+    talk_opts["resampler"] = eid if eid in ("psola_phrase", "psola_note") else "psola_phrase"
     # Portamento moderado liga as moras; sem vibrato de canto
-    # Motor TALK dedicado: PSOLA por frases, portamento a ligar moras, sem vibrato de canto
-    talk_opts["resampler"] = "psola_phrase"
     talk_opts["portamento_ms"] = 55.0
     talk_opts["vibrato_depth"] = 0.0
     talk_opts["humanize"] = 0.25

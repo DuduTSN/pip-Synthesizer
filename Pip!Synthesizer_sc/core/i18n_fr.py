@@ -434,4 +434,6 @@ FR = {
     '● Esta parte ainda está a renderizar! Espera! ({pct}%)': '● This part is still rendering! Please wait! ({pct}%)',
     '⚠ A renderização em segundo plano falhou (carregue em play para ver o erro)': '⚠ Background rendering failed (press play to see the error)',
     '✓ Renderização pronta': '✓ Rendering ready',
+    "O cantor da faixa impõe o motor {name} — a escolha está bloqueada neste projeto.": "Le chanteur de la piste impose le moteur {name} — le choix est verrouillé dans ce projet.",
+    "{name} (imposto pelo cantor)": "{name} (imposé par le chanteur)",
 }

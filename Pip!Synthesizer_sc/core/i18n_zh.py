@@ -434,4 +434,6 @@ ZH = {
     '● Esta parte ainda está a renderizar! Espera! ({pct}%)': '● This part is still rendering! Please wait! ({pct}%)',
     '⚠ A renderização em segundo plano falhou (carregue em play para ver o erro)': '⚠ Background rendering failed (press play to see the error)',
     '✓ Renderização pronta': '✓ Rendering ready',
+    "O cantor da faixa impõe o motor {name} — a escolha está bloqueada neste projeto.": "本轨道的歌手指定使用 {name} 引擎 —— 在此项目中无法更改。",
+    "{name} (imposto pelo cantor)": "{name}（歌手指定）",
 }

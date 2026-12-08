@@ -26,6 +26,7 @@ class EngineTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._loading = False
+        self._forced = ""      # motor imposto pelo cantor («engine=»): escolha bloqueada
 
         # ---- escolha de motores
         self.ph = QComboBox()
@@ -40,12 +41,17 @@ class EngineTab(QWidget):
                 item.setEnabled(False)
                 item.setToolTip(tr(c.unavailable_hint))
         self.rs_desc = _desc()
+        self.rs_locked = QLabel()
+        self.rs_locked.setWordWrap(True)
+        self.rs_locked.setStyleSheet("color:#ffb020;")
+        self.rs_locked.setVisible(False)
         g_engine = QGroupBox(tr("Motores"))
         f = QFormLayout(g_engine)
         f.addRow(tr("Phonemizer:"), self.ph)
         f.addRow("", self.ph_desc)
         f.addRow(tr("Resampler:"), self.rs)
         f.addRow("", self.rs_desc)
+        f.addRow("", self.rs_locked)
 
         # ---- aliases
         self.prefix = QLineEdit(); self.prefix.setPlaceholderText(tr("ex.: «- » ou vazio"))
@@ -276,8 +282,37 @@ class EngineTab(QWidget):
             self.nn_min_vowel.setValue(int(o["nn_min_vowel"]))
             self.nn_align_vowel.setChecked(bool(o["nn_align_vowel"]))
             self.user_dict.setPlainText(str(o["user_dict"]))
+            if self._forced:   # o cantor impõe o motor: os valores do projeto não mandam nele
+                i = self.rs.findData(self._forced)
+                if i >= 0:
+                    self.rs.setCurrentIndex(i)
         finally:
             self._loading = False
+        self._refresh_ui()
+
+    def forced(self) -> str:
+        """Motor imposto pelo cantor da faixa atual («» = livre)."""
+        return self._forced
+
+    def set_forced(self, engine_id: str = "", label: str = ""):
+        """Bloqueia (ou liberta) a escolha do resampler: o voicebank impõe o motor («engine=»)."""
+        self._forced = engine_id if engine_id in RESAMPLERS else ""
+        locked = bool(self._forced)
+        if locked:
+            i = self.rs.findData(self._forced)
+            if i >= 0 and self.rs.currentIndex() != i:
+                self._loading = True
+                try:
+                    self.rs.setCurrentIndex(i)
+                finally:
+                    self._loading = False
+        self.rs.setEnabled(not locked)
+        self.rs_locked.setVisible(locked)
+        if locked:
+            name = label or tr(RESAMPLERS[self._forced].name)
+            self.rs_locked.setText(
+                tr("O cantor da faixa impõe o motor {name} — a escolha está bloqueada "
+                   "neste projeto.", name=name))
         self._refresh_ui()
 
     def _refresh_ui(self):
