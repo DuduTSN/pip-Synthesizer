@@ -88,7 +88,18 @@ class WorldBank:
         f0 = np.where(f0 >= F0_FLOOR_W, f0, 0.0)
         t = np.arange(len(f0)) * (FRAME_MS / 1000.0)
         sp = pw.cheaptrick(seg, f0, t, SR)
-        ap = pw.d4c(seg, f0, t, SR)
+        # O D4C decide voz/ruído com «kThreshold = 0.85»: se a energia acima de
+        # 4 kHz passa de 15% do total (100-7900 Hz), o frame é tratado como surdo
+        # e a aperiodicidade fica 1.0 por omissão (código-fonte do WORLD, d4c.cpp).
+        # Em bancos com sibilo/piso de ruído (gravações silenciosas), vogais
+        # perfeitamente periódicas ultrapassavam esse limiar e o WORLD sintetizava-as
+        # como ruído — era o «ruído» ouvido com o 01 - E4 e bancos parecidos (o PSOLA
+        # não é afetado: toca a amostra tal e qual). 0.3 mantém a salvaguarda para
+        # ruído puro (fricativas com rácio ≤ 0.3) sem falsos surdos nas vogais.
+        try:
+            ap = pw.d4c(seg, f0, t, SR, threshold=0.3)
+        except TypeError:      # pyworld antigo sem o parâmetro
+            ap = pw.d4c(seg, f0, t, SR)
 
         a = WorldAnalysis()
         a.lsp = np.log(np.maximum(sp, LOG_FLOOR)).astype(np.float32)
