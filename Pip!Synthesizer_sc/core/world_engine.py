@@ -128,6 +128,7 @@ class WorldBank:
         B = srcs[0]["a"].lsp.shape[1]
         lsp = np.zeros((n, B), dtype=np.float32)
         ap = np.zeros((n, B), dtype=np.float32)
+        cov = np.zeros(n, dtype=np.float32)      # peso de fonte em cada frame (0 = nenhuma)
         for s in srcs:
             a, tm = s["a"], s["tm"]
             L = len(tm)
@@ -140,6 +141,16 @@ class WorldBank:
             b0 = s["s"]
             lsp[b0:b0 + L] += w * (a.lsp[i0] * (1.0 - fr) + a.lsp[i1] * fr + np.float32(gain))
             ap[b0:b0 + L] += w * (a.ap[i0] * (1.0 - fr) + a.ap[i1] * fr)
+            cov[b0:b0 + L] += w[:, 0]
+
+        # Frames sem nenhuma fonte (a última da frase fica uma frame além do fim da última nota)
+        # são silêncio, como no PSOLA: sem fonte não há o que tocar. Aqui lsp=0 significaria
+        # exp(0)=1, isto é, espectro plano a nível cheio, e o pyworld sintetizava uma explosão
+        # de ruído no fim da frase — o «clique» ao acabar uma sequência de notas ligadas.
+        empty = cov <= 0.0
+        if empty.any():
+            lsp[empty] = float(np.log(LOG_FLOOR))
+            ap[empty] = 1.0
 
         shift = float(o.get("world_formant", 0.0))
         if abs(shift) > 1e-6:       # desloca os formantes: S'(f) = S(f / r), sem mexer no pitch
