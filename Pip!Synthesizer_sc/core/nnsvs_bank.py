@@ -74,6 +74,17 @@ def _diffusion_interval(speedup: int, k_step: int) -> int | None:
     return max(1, min(speedup, max(1, k // 2)))
 
 
+def _mgc_interval(steps: int, k_step: int) -> int | None:
+    """«diffusion_steps» → intervalo do loop intercalado (como o N-Editor).
+
+    steps >= K → None (DDPM completo, qualidade máxima). O mínimo são 2 passos:
+    com 1 só passo o loop fica só em t=0 e o ruído é tratado como limpo (quebra)."""
+    steps, k = int(steps), int(k_step)
+    if steps <= 0 or k <= 0 or steps >= k:
+        return None
+    return max(1, k // max(2, steps))
+
+
 def _bind_eta1_sampler(g, extract_fn):
     """Substitui o p_sample_plms (PLMS do nnsvs) pelo amostrador η=1 do N-Editor.
 
@@ -108,12 +119,16 @@ def _bind_eta1_sampler(g, extract_fn):
     g.p_sample_plms = types.MethodType(eta1_step, g)
 
 
-def apply_speedup(svs, speedup: int, targets: str = "bap"):
+def apply_speedup(svs, speedup: int, targets: str = "bap", mgc_steps: int = 0):
     """Passos da difusão do modelo acústico (~K/speedup passos; 1 = todos os passos).
 
     targets: «bap» (padrão do N-Editor: só a aperiodicidade acelera e o mgc fica em
     qualidade total), «all» (as duas correntes) ou «mgc». As correntes sem
-    aceleração ficam em DDPM completo, com o amostrador original do nnsvs."""
+    aceleração ficam em DDPM completo, com o amostrador original do nnsvs.
+
+    mgc_steps: passos de difusão do mgc (como o «diffusion_steps» do N-Editor).
+    0 = deixa o mgc conforme «targets» (DDPM completo com «bap»); >0 = η=1 com
+    ~mgc_steps passos (5 = leggeri, ~20× mais rápido que os 100 passos do DDPM)."""
     am = getattr(svs, "acoustic_model", None)
     if am is None:
         return
@@ -122,12 +137,18 @@ def apply_speedup(svs, speedup: int, targets: str = "bap"):
     except Exception:  # noqa: BLE001 (nnsvs sem difusão: deixa como está)
         return
     targets = (targets or "bap").lower()
+    mgc_steps = int(mgc_steps or 0)
     for name, m in am.named_modules():
         if not isinstance(m, GaussianDiffusion):
             continue
         short = name.rsplit(".", 1)[-1]
-        interval = _diffusion_interval(speedup, getattr(m, "K_step", 100) or 100) \
-            if (targets == "all" or targets in short) else None
+        k = getattr(m, "K_step", 100) or 100
+        if mgc_steps > 0 and "mgc" in short:
+            interval = _mgc_interval(mgc_steps, k)
+        elif targets == "all" or targets in short:
+            interval = _diffusion_interval(speedup, k)
+        else:
+            interval = None
         if interval is None:
             m.pndm_speedup = None                    # DDPM completo (todos os passos)
             m.__dict__.pop("p_sample_plms", None)    # volta ao amostrador da classe
@@ -647,6 +668,107 @@ def _align_vowels(score, timed):
     return timed
 
 
+# ──────────────────────────────────────────────────────────────────
+# Silenciar o ruído do modelo nos restos (como o N-Editor)
+# ──────────────────────────────────────────────────────────────────
+
+def _mute_rests(wav, sr, phrase, tempo):
+    """Silencia o ruído do modelo nos restos (inicial, final e gaps), como o N-Editor.
+
+    O NNSVS gera ruído (não silêncio) nos restos: no resto final da frase, no resto
+    inicial (sem contexto anterior) e nos gaps longos entre notas. Sem isto, os
+    renders saem com «hiss» nas pausas. As respirações são preservadas pelo gate:
+    blocos curtos (< 900 ms) com silêncio antes são respiração; o resto é ruído."""
+    if wav is None or wav.size == 0 or not phrase:
+        return wav
+    spb = 60.0 / float(tempo or 120.0)
+    lead = NNSVSBank.LEAD
+    base = float(phrase[0].start)
+    # tempos das notas dentro de w: o UST tem um rest de LEAD s antes da primeira nota
+    sung = []
+    for n in phrase:
+        if int(getattr(n, "pitch", 0) or 0) <= 0:
+            continue
+        sung.append((lead + (float(n.start) - base) * spb,
+                     lead + (float(n.end) - base) * spb))
+    if not sung:
+        return wav
+    n = int(wav.shape[0])
+    fade = max(1, int(round(sr * 0.008)))
+    out = wav.copy()
+    # RMS de referência (só as notas cantadas): base do gate relativo
+    parts = [wav[max(0, int(round(s * sr))):min(n, int(round(e * sr)))] for s, e in sung]
+    parts = [p for p in parts if p.size]
+    if not parts:
+        return wav
+    ref = float(np.sqrt(np.mean(np.square(np.concatenate(parts)))))
+    if ref <= 0.0:
+        return wav
+    on = ref * 10.0 ** (-32.0 / 20.0)
+    off = ref * 10.0 ** (-42.0 / 20.0)
+    hop = max(1, int(round(sr * 0.010)))   # envelope em frames de 10 ms
+
+    def keep_from(s_ms, e_ms):
+        """Onde começar a silenciar a pausa [s_ms, e_ms): fim da respiração, ou e_ms."""
+        i0 = max(0, int(round(s_ms * sr / 1000.0)))
+        i1 = min(n, int(round(e_ms * sr / 1000.0)))
+        if i1 - i0 < 3 * hop:
+            return e_ms
+        num = (i1 - i0) // hop
+        env = np.sqrt(np.mean(np.square(wav[i0:i0 + num * hop].reshape(num, hop)), axis=1))
+        loud = np.nonzero(env >= on)[0]
+        if not loud.size:
+            return e_ms          # nada a soar → a pausa toda cai
+        end = int(loud[-1])      # último bloco, estendido até ao limite off
+        while end + 1 < num and env[end + 1] >= off:
+            end += 1
+        start = int(loud[-1])
+        while start - 1 >= 0 and env[start - 1] >= off:
+            start -= 1
+        dur_ms = (end - start + 1) * 10.0
+        gap_ms = (num - 1 - end) * 10.0
+        pre = 0.0
+        k = start - 1
+        while k >= 0 and env[k] < off:
+            pre += 10.0
+            k -= 1
+        win_ms = e_ms - s_ms
+        breath = (dur_ms <= 900.0 and gap_ms <= 600.0
+                  and (pre >= 120.0 or win_ms < 700.0))
+        if not breath:
+            return e_ms          # ruído do modelo → a pausa toda cai
+        return max(s_ms, s_ms + start * 10.0 - 80.0)
+
+    def mute(s_ms, e_ms, fade_in=False):
+        s = max(0, int(round(s_ms * sr / 1000.0)))
+        e = min(n, int(round(e_ms * sr / 1000.0)))
+        if e - s <= 2 * fade:
+            return
+        if s > 0:
+            # mantém o decay da nota anterior com um fade-out curto
+            out[s:s + fade] *= np.linspace(1.0, 0.0, fade, endpoint=False).astype(out.dtype)
+            s += fade
+        if fade_in:
+            # só quando se preserva uma respiração: a fronteira é silêncio
+            out[e - fade:e] *= np.linspace(0.0, 1.0, fade, endpoint=False).astype(out.dtype)
+            e -= fade
+        out[s:e] = 0.0
+
+    # resto final: depois da última nota → silêncio (trailing: sem respiração a guardar)
+    mute(sung[-1][1] * 1000.0, n * 1000.0 / sr)
+    # resto inicial: o R explícito do UST (LEAD) — silencia sempre: janela curta
+    # demais para o gate e não há respiração antes da primeira nota no UST
+    if sung[0][0] * 1000.0 >= 200.0:
+        mute(0.0, sung[0][0] * 1000.0)
+    # gaps longos (>= 800 ms) entre notas → gate que preserva respirações
+    for (s1, e1), (s2, _e2) in zip(sung, sung[1:]):
+        if (s2 - e1) * 1000.0 < 800.0:
+            continue
+        k = keep_from(e1 * 1000.0, s2 * 1000.0)
+        mute(e1 * 1000.0, k, fade_in=k < s2 * 1000.0)
+    return out
+
+
 def _set_timing_fixes(svs, align: bool, min_ms: int):
     """Embrulha o predict_timing do modelo: alinha vogais à batida e/ou impõe a vogal mínima."""
     if not hasattr(svs, "_pip_predict_timing"):
@@ -674,6 +796,7 @@ def _render_phrase(bank: NNSVSBank, phrase, tempo, opts, slot: int = 0):
     key = hashlib.sha1(repr((bank.signature(), tempo, [(round(n.start, 4), round(n.length, 4), n.pitch, n.lyric, n.phonemes)
                                                        for n in phrase], opts.get("nn_style", 0), int(opts.get("nn_speedup", 1)),
                                                        str(opts.get("nn_targets", "bap")),
+                                                       int(opts.get("nn_mgc_steps", 0)),
                                                        int(opts.get("nn_min_vowel", 0)), bool(opts.get("nn_align_vowel", False)))).encode()).hexdigest()
     if key in bank._cache:
         return bank._cache[key]
@@ -706,12 +829,13 @@ def _render_phrase(bank: NNSVSBank, phrase, tempo, opts, slot: int = 0):
     svs = bank.svs(slot)
     _debug_dump(svs, phrase, tempo, ust_text, lab_text, labels)
     with bank._locks[slot]:
-        apply_speedup(svs, int(opts.get("nn_speedup", 1)), str(opts.get("nn_targets", "bap")))
+        apply_speedup(svs, int(opts.get("nn_speedup", 1)), str(opts.get("nn_targets", "bap")),
+                      int(opts.get("nn_mgc_steps", 0)))
         apply_onnx_denoiser(svs)
         _set_timing_fixes(svs, bool(opts.get("nn_align_vowel", False)), int(opts.get("nn_min_vowel", 0)))
         wav, sr = svs.svs(labels, vocoder_type="auto", post_filter_type="gv",
                                  style_shift=int(opts.get("nn_style", 0)),
-                                 force_fix_vuv=True, dtype=np.int16)
+                                 force_fix_vuv=True, dtype=np.float32)
     # O nnsvs devolve int16 (escala PCM) quando consegue converter, ou o float cru
     # quando não consegue (pico > 1: avisa "Unexpected waveform range"). O limiar
     # antigo (>2 → /32768) dividia áudio float legítimo por 32768 e dava silêncio;
@@ -729,6 +853,7 @@ def _render_phrase(bank: NNSVSBank, phrase, tempo, opts, slot: int = 0):
         from scipy.signal import resample_poly
         g = gcd(int(sr), SR)
         w = resample_poly(w, SR // g, int(sr) // g).astype(np.float32)
+    w = _mute_rests(w, SR, phrase, tempo)     # ruído do modelo nos restos (como o N-Editor)
     bank._cache[key] = w
     return w
 

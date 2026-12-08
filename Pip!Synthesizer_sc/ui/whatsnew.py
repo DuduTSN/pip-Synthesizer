@@ -27,14 +27,16 @@ def releases() -> list[tuple[str, list[tuple[str, str]]]]:
              tr("0.5 — curva de pitch e voicebanks DiffSinger (experimental). 0.7 — suporte NNSVS/ENUNU com "
                 "controlo dos passos de difusão, núcleos/threads e instalação automática. 0.8 — fonemas e "
                 "sílabas à mão, dicionário do projeto e duração de consonante. 0.9 — novo visual azul, editor "
-                "reorganizado e ferramenta borracha. 1.0 — render NNSVS sem ruído e mais rápido (ONNX) e "
-                "retrato do cantor sobre o piano roll com opacidade ajustável.")),
+                "reorganizado e ferramenta borracha. 1.0 — render NNSVS sem ruído (pausas abafadas, como o "
+                "N-Editor), mais rápido (ONNX + passos de difusão leves) e retrato do cantor sobre o piano "
+                "roll com opacidade ajustável.")),
             (tr("Cantores NNSVS sem ruído e mais rápidos"),
-             tr("O render dos cantores NNSVS deixou de ter o ruído da difusão (o mesmo problema que o N-Editor tinha "
-                "corrigido) e passou a correr o modelo acústico com o ONNX Runtime, muito mais rápido em CPU. Na aba "
-                "Motor, a nova opção «Aceleração aplicada a:» escolhe o que acelerar: por omissão só a aperiodicidade "
-                "(bap) e o espetro (mgc) fica em qualidade total; escolhendo «mgc e bap» o render fica muito mais "
-                "rápido.")),
+             tr("O render dos cantores NNSVS deixou de ter o ruído da difusão e passou a correr o modelo "
+                "acústico com o ONNX Runtime, muito mais rápido em CPU. O ruído que o modelo gera nas pausas "
+                "(restos inicial, final e gaps longos) é abafado, como no N-Editor, sem apagar as respirações. "
+                "Na aba Motor, a nova opção «Passos da difusão do mgc:» define a qualidade do espetro: 5 = "
+                "leggeri (como o N-Editor, ~20× mais rápido), 0 = qualidade máxima (todos os passos); e "
+                "«Aceleração aplicada a:» escolhe o que acelerar na aperiodicidade (bap).")),
             (tr("Retrato do cantor à sua maneira"),
              tr("Nas Definições há o grupo «Retrato do cantor»: o retrato pode ficar sobre o piano roll, com "
                 "opacidade ajustável, ou no painel lateral como antes. Com uma portrait PNG transparente, por "
