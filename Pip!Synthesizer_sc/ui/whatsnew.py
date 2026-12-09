@@ -17,6 +17,18 @@ from core.i18n import tr
 def releases() -> list[tuple[str, list[tuple[str, str]]]]:
     """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
     return [
+        ("1.01", [
+            (tr("Suplementos"),
+             tr("Nova página «Suplementos» no menu inicial: ponha ficheiros .pipsynth na pasta ext/ ao lado do "
+                "programa e ative-os um a um — vozes, temas, resamplers, vocoders e phonemizers novos, sem "
+                "mexer no resto.")),
+            (tr("Códigos de licença"),
+             tr("Um suplemento pode exigir o código de licença do comprador. Escreva-o em «Introduzir código "
+                "de licença…» na página Suplementos e o suplemento passa a poder ser ativado.")),
+            (tr("Ferramenta de empacotamento"),
+             tr("O ext_pack_tool.py cria pastas modelo, empacota .pipsynth (com assinatura e criptografia AES) "
+                "e gera códigos de licença — tem interface gráfica e comandos para linha de comandos.")),
+        ]),
         ("1.0", [
             (tr("Primeira versão oficial"),
              tr("A Pip!Synthesizer chega à versão 1.0, a primeira versão oficial: um editor de voz ao estilo "

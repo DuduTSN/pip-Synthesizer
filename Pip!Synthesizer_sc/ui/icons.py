@@ -96,6 +96,13 @@ def _shapes(name: str):
             k.addEllipse(QPointF(x, y), 6, 6)
             out.append((k, True))
         return out
+    if name == "gift":   # caixa de presente: suplementos
+        box = QPainterPath()
+        box.addRoundedRect(QRectF(11, 28, 42, 24), 3, 3)
+        lid = QPainterPath()
+        lid.addRoundedRect(QRectF(8, 18, 48, 10), 3, 3)
+        return [(box, False), (lid, False), (_line(32, 18, 32, 52), False),
+                (_line(8, 23, 56, 23), False)]
     if name in ("lock", "lock_open"):
         body = QPainterPath()
         body.addRoundedRect(QRectF(14, 29, 36, 25), 5, 5)

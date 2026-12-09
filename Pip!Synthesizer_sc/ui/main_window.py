@@ -81,6 +81,7 @@ class MainWindow(QMainWindow):
         self.home.whatsNew.connect(self.show_whatsnew)
         self.home.portraitChanged.connect(lambda: self.editor._portrait())
         self.home.portraitOptsChanged.connect(self.editor.apply_portrait_options)
+        self.home.extChanged.connect(self._ext_changed)
         self.editor.changed.connect(lambda: self._set_dirty(True))
         self.bg = BackgroundRender(self)             # renderização automática em segundo plano
         self.bg_label = QLabel()
@@ -145,7 +146,7 @@ class MainWindow(QMainWindow):
         act(r, tr("Reproduzir / parar"), self.toggle_play, "Space")
         act(r, tr("Voltar ao início"), self._rewind, "Home")
         v = self.menuBar().addMenu(tr("&Ver"))
-        tm = v.addMenu(tr("Tema"))
+        self.theme_menu = v.addMenu(tr("Tema"))
         self.theme_group = QActionGroup(self)
         self.theme_actions = {}
         for th in theme.THEMES:
@@ -153,7 +154,7 @@ class MainWindow(QMainWindow):
             a.setCheckable(True)
             a.triggered.connect(lambda _=False, i=th.id: self._set_theme(i))
             self.theme_group.addAction(a)
-            tm.addAction(a)
+            self.theme_menu.addAction(a)
             self.theme_actions[th.id] = a
         theme.bus.changed.connect(self._sync_theme_menu)
         self._sync_theme_menu()
@@ -189,6 +190,43 @@ class MainWindow(QMainWindow):
         a = self.theme_actions.get(theme.current().id)
         if a:
             a.setChecked(True)
+
+    def _rebuild_theme_menu(self):
+        """Volta a montar Ver → Tema (os suplementos podem ter acrescentado temas)."""
+        self.theme_menu.clear()
+        self.theme_actions = {}
+        for th in theme.THEMES:
+            a = QAction(tr(th.label), self)
+            a.setCheckable(True)
+            a.triggered.connect(lambda _=False, i=th.id: self._set_theme(i))
+            self.theme_group.addAction(a)
+            self.theme_menu.addAction(a)
+            self.theme_actions[th.id] = a
+        self._sync_theme_menu()
+
+    def _rebuild_engine_tab(self):
+        """Volta a montar a aba Motor (os suplementos podem ter acrescentado phonemizers/resamplers)."""
+        old = self.engine_dlg.tab
+        values = old.values()
+        new = EngineTab()
+        new.set_engine(values)
+        new.engineChanged.connect(self._engine_changed)
+        lay = self.engine_dlg.layout()
+        if lay is not None:
+            lay.replaceWidget(old, new)
+        old.deleteLater()
+        self.engine_dlg.tab = new
+
+    def _ext_changed(self):
+        """Suplemento ativado/desativado: motores novos, temas novos e cantores novos."""
+        try:
+            self._rebuild_engine_tab()
+            self._rebuild_theme_menu()
+            theme.apply(QApplication.instance(), theme.current().id)
+            self.banks.clear()          # cantores novos/desaparecidos: reabrir à volta
+            self.statusBar().showMessage(tr("Suplementos atualizados."), 4000)
+        except Exception as e:  # noqa: BLE001  (nunca partir a janela por causa disto)
+            self.statusBar().showMessage(tr("Erro ao atualizar suplementos: {e}", e=e), 8000)
 
     def _sync_language_menu(self):
         a = self.lang_actions.get(self.settings.get("language"))

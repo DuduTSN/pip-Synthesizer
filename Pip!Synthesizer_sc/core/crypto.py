@@ -68,14 +68,40 @@ def read_header(path: str) -> dict:
     return header
 
 
+def write_encrypted(raw: bytes, out_path: str, password: str | None = None,
+                    meta: dict | None = None) -> None:
+    """Cabeçalho + AES-256-GCM → ficheiro no disco (usado por pack_folder e pelos suplementos)."""
+    header = {"name": os.path.basename(os.path.normpath(out_path)), "author": "",
+              "description": "", "created": int(time.time())}
+    header.update(meta or {})
+    hbytes = json.dumps(header, ensure_ascii=False).encode("utf-8")
+    flags = FLAG_PASSWORD if password else 0
+    prefix = MAGIC + struct.pack(">BBI", VERSION, flags, len(hbytes)) + hbytes
+    salt, nonce = os.urandom(16), os.urandom(12)
+    ct = AESGCM(_derive(password, salt)).encrypt(nonce, raw, prefix)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
+    with open(out_path, "wb") as f:
+        f.write(prefix + salt + nonce + ct)
+
+
+def write_chrvoice(files: dict[str, bytes], out_path: str, password: str | None = None,
+                   meta: dict | None = None) -> None:
+    """Escreve {nome: bytes} já em forma .chrvoice (usado pelos suplementos «vocal»)."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    write_encrypted(buf.getvalue(), out_path, password, meta)
+
+
 def pack_folder(folder: str, out_path: str, password: str | None = None,
                 meta: dict | None = None, progress=None) -> None:
-    buf = io.BytesIO()
     files = []
     for dp, _, fns in os.walk(folder):
         for fn in fns:
             full = os.path.join(dp, fn)
             files.append((full, os.path.relpath(full, folder).replace(os.sep, "/")))
+    buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
         for i, (full, rel) in enumerate(files):
             z.write(full, rel)
@@ -84,13 +110,7 @@ def pack_folder(folder: str, out_path: str, password: str | None = None,
     header = {"name": os.path.basename(os.path.normpath(folder)), "author": "",
               "description": "", "created": int(time.time())}
     header.update(meta or {})
-    hbytes = json.dumps(header, ensure_ascii=False).encode("utf-8")
-    flags = FLAG_PASSWORD if password else 0
-    prefix = MAGIC + struct.pack(">BBI", VERSION, flags, len(hbytes)) + hbytes
-    salt, nonce = os.urandom(16), os.urandom(12)
-    ct = AESGCM(_derive(password, salt)).encrypt(nonce, buf.getvalue(), prefix)
-    with open(out_path, "wb") as f:
-        f.write(prefix + salt + nonce + ct)
+    write_encrypted(buf.getvalue(), out_path, password, header)
 
 
 def open_chrvoice(path: str, password: str | None = None) -> dict[str, bytes]:

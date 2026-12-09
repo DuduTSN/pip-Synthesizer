@@ -57,6 +57,16 @@ if exist "%USERPROFILE%\.local\bin\hts_engine.exe" (
     copy /Y "%USERPROFILE%\.local\bin\hts_engine.exe" "dist\pip_synth\bin\" >nul
 )
 
+echo [4b/5] A criar a pasta dos suplementos (ext)...
+rem A pasta ext/ fica AO LADO do pip_synth.exe, como o programa espera.
+rem Os .pipsynth que estiverem em ext\ na raiz do projeto sao copiados para la.
+python tools\make_ext_folder.py "dist\pip_synth\ext" "ext"
+if errorlevel 1 (
+    echo [ERRO] Nao consegui criar a pasta ext dos suplementos.
+    pause
+    exit /b 1
+)
+
 echo [5/5] Concluido.
 echo.
 echo Programa: %~dp0dist\pip_synth\pip_synth.exe

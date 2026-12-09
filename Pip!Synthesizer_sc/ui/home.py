@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGrid
 from core.i18n import LANGUAGES, tr
 from ui import branding, icons, theme
 from ui.cache_panel import CachePanel
+from ui.ext_tab import ExtTab
 from ui.singers_tab import SingersTab
 from ui.svss_tab import SVSSTab
 from ui.splash import VERSION
@@ -134,6 +135,7 @@ class HomePage(QWidget):
     portraitOptsChanged = Signal()
     languageChanged = Signal(str)
     whatsNew = Signal()
+    extChanged = Signal()   # suplemento ativado/desativado (para a janela principal)
 
     def __init__(self, settings, library, parent=None):
         super().__init__(parent)
@@ -150,7 +152,8 @@ class HomePage(QWidget):
         nl.addWidget(self.logo, 0, Qt.AlignHCenter)
         self.nav_buttons = []
         for i, (icon, text) in enumerate((("home", "Início"), ("folder", "Projetos"),
-                                          ("mic", "Cantores"), ("sliders", "SVSS"),
+                                          ("mic", "Cantores"), ("gift", "Suplementos"),
+                                          ("sliders", "SVSS"),
                                           ("sliders", "Definições"))):
             b = QPushButton("  " + tr(text))
             b.setObjectName("nav")
@@ -180,6 +183,9 @@ class HomePage(QWidget):
         self.singers.singerChosen.connect(self._singer)
         self.singers.portraitChanged.connect(self.portraitChanged.emit)
         self.stack.addWidget(self.singers)
+        self.ext_tab = ExtTab()
+        self.ext_tab.extChanged.connect(self._ext_changed)
+        self.stack.addWidget(self.ext_tab)
         self.svss = SVSSTab()
         self.stack.addWidget(self.svss)
         self.stack.addWidget(self._page_settings())
@@ -270,6 +276,7 @@ class HomePage(QWidget):
         g = QGroupBox(tr("Tema"))
         grid = QGridLayout(g)
         grid.setSpacing(14)
+        self.theme_grid = grid
         self.cards = []
         for i, th in enumerate(theme.THEMES):
             c = ThemeCard(th)
@@ -339,7 +346,15 @@ class HomePage(QWidget):
         self.stack.setCurrentIndex(i)
         self.nav_buttons[i].setChecked(True)
         if i == 3:
+            self.ext_tab.refresh()
+        elif i == 5:
             self.refresh_default_singer()
+
+    def _ext_changed(self):
+        """Um suplemento foi ativado/desativado: repõe cantores, temas e avisa a janela."""
+        self.singers.refresh()
+        self.refresh_theme_cards()
+        self.extChanged.emit()
 
     def set_language_choice(self, code: str):
         """Mostra o idioma escolhido na caixa (sem emitir sinal)."""
@@ -388,10 +403,28 @@ class HomePage(QWidget):
         self.portraitOptsChanged.emit()
 
     def refresh_theme_cards(self):
+        if len(self.cards) != len(theme.THEMES):   # um suplemento entrou ou saiu
+            self._rebuild_theme_cards()
+            return
         cur = theme.current().id
         for c in self.cards:
             c.setChecked(c.t.id == cur)
             c.update()
+
+    def _rebuild_theme_cards(self):
+        """Reconstrói a grelha de temas (os suplementos podem acrescentar ou remover temas)."""
+        if not self.cards:
+            return
+        for c in self.cards:
+            self.theme_grid.removeWidget(c)
+            c.deleteLater()
+        self.cards = []
+        for i, th in enumerate(theme.THEMES):
+            c = ThemeCard(th)
+            c.picked.connect(self._pick_theme)
+            self.theme_grid.addWidget(c, i // 3, i % 3)
+            self.cards.append(c)
+        self.refresh_theme_cards()
 
     def refresh_default_singer(self):
         sp = self.settings.get("default_singer")

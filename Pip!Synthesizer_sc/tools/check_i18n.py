@@ -16,6 +16,7 @@ from core.i18n_en import EN  # noqa: E402
 from core import world_engine  # noqa: E402,F401  (regista os motores WORLD)
 from core.phonemizers import PHONEMIZERS  # noqa: E402
 from core.resamplers import RESAMPLERS  # noqa: E402
+from ext_pack_tool import TYPE_HINTS, TYPE_LABELS  # noqa: E402  (rótulos por variável)
 
 # textos que passam por tr(variavel) e por isso não aparecem como tr("literal")
 DYNAMIC = {"Início", "Projetos", "Cantores", "Definições", "Novo projeto", "Abrir projeto…",
@@ -24,7 +25,9 @@ DYNAMIC = {"Início", "Projetos", "Cantores", "Definições", "Novo projeto", "A
            "Pincel", "Selecionar", "Borracha", "Borracha (E): clique ou arraste para apagar notas",
            "Pincel (B): criar e esticar notas",
            "Selecionar (V): clicar ou arrastar uma área",
-           "Rápido (YIN do programa + StoneMask)", "DIO + StoneMask", "Harvest (mais preciso, mais lento)"}
+           "Rápido (YIN do programa + StoneMask)", "DIO + StoneMask", "Harvest (mais preciso, mais lento)",
+           "Voz", "Tema", "Som", "Phonemizer"}
+DYNAMIC |= set(TYPE_HINTS.values()) | set(TYPE_LABELS.values())
 for group in (PHONEMIZERS, RESAMPLERS):
     for c in group.values():
         DYNAMIC |= {c.name, c.description}
@@ -32,7 +35,8 @@ for group in (PHONEMIZERS, RESAMPLERS):
             DYNAMIC.add(c.unavailable_hint)
 
 used = set()
-for f in sorted(glob.glob("ui/*.py") + glob.glob("core/*.py") + ["main.py"]):
+for f in sorted(glob.glob("ui/*.py") + glob.glob("core/*.py")
+                + ["main.py", "ext_pack_tool.py"]):
     tree = ast.parse(open(f, encoding="utf-8").read())
     for n in ast.walk(tree):
         if isinstance(n, ast.Call) and getattr(n.func, "id", None) in ("tr", "tr_in"):

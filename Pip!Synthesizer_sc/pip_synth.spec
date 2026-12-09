@@ -68,6 +68,7 @@ hiddenimports += [
     'onnxruntime', 'yaml',
     "core.resamplers", "core.phonemizers", "core.synth", "core.engine", "core.library",
     "core.voicebank", "core.crypto", "core.diffsinger", "core.cache", "core.pitchcurve", "ui.background", "core.project", "core.settings", "core.i18n", "core.i18n_en",
+    "core.ext", "ui.ext_tab",   # suplementos da pasta ext/
     "scipy.signal", "scipy.io.wavfile",
     "PySide6.QtMultimedia",
 ]

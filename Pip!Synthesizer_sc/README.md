@@ -22,7 +22,8 @@ experimental); também pode usar um **resampler externo** compatível com UTAU, 
   se pode arrastar o ficheiro para a janela. Cada faixa é uma só voz (acordes ficam com a nota mais aguda,
   sobreposições são cortadas); o canal de percussão é ignorado; letras de MIDI karaoke são aproveitadas.
 - **Menu principal** (Ctrl+M volta a ele): *Início* (novo/abrir/continuar, recentes), *Projetos*,
-  *Cantores* (importar pasta de voicebank — UTAU ou DiffSinger — / .chrvoice, encriptar, cantor padrão) e
+  *Cantores* (importar pasta de voicebank — UTAU ou DiffSinger — / .chrvoice, encriptar, cantor padrão),
+  *Suplementos* (ficheiros `.pipsynth` da pasta `ext/`, ver abaixo), *SVSS* e
   *Definições* (temas, idioma, splash, animações).
 - **Editor**: barra de transporte com visor LCD (tempo, compasso, BPM, fórmula, snap) e retrato
   do cantor; **faixas** à esquerda (nome, M/S, volume; duplo-clique ou botão direito para
@@ -86,6 +87,53 @@ usada uma chave embutida (apenas ofuscação).
 ## .chrproject
 JSON com `tempo`, `beats_per_bar`, `singer_name`, `singer_path` e `notes`
 (`start`/`length` em beats, `pitch` MIDI, `lyric`).
+
+## Suplementos (.pipsynth)
+Pasta **`ext/` ao lado do programa** (ao lado do `pip_synth.exe` no executável; o `build_exe.bat`
+cria-a em `dist\pip_synth\ext` com um `LEIA-ME.txt`, e o programa também a cria sozinha no
+arranque se faltar). Cada `.pipsynth` é um zip compactado e encriptado com AES-256-GCM,
+como o `.chrvoice`, com o cabeçalho em claro (a lista só lê cabeçalhos, nada é desencriptado) e uma
+assinatura HMAC-SHA256 que o programa valida — ficheiros alterados ou não oficiais ficam marcados e
+não podem ser ativados. A página *Suplementos* (menu principal) lista-os e ativa/desativa um a um.
+
+O `extconfig.txt` dentro do pacote diz o que é:
+
+    type = vocal | theme | sound | lang
+    id = autor.id
+    name = Nome visível
+    author =
+    version = 1.0
+    description =
+    require_code = yes        # opcional: exige o código do comprador
+
+- `vocal` – voicebank: materializa-se em `~/.pip_synth/ext_data/<id>.chrvoice` (nada em claro no
+  disco que já não esteja encriptado) e entra em *Cantores*; desativar tira-o da lista e apaga-o.
+- `theme` – tema novo (ficheiro `theme.json`), aparece em *Definições → Tema* e em *Ver → Tema*.
+- `sound` – `sound=resampler` com `file=resampler.exe` (motor extra na aba Motor, com as opções do
+  resampler externo) ou `sound=vocoder` com `vocoder=<nome>` (extrai para `~/.pip_synth/vocoders/<nome>/`,
+  onde o DiffSinger procura vocoders).
+- `lang` – phonemizer novo: `base = cv|direct|vcv|cvvc` mais `aliases.txt` (`letra = alias`), que
+  reescreve as letras antes de chamar o phonemizador base.
+
+Estado em `~/.pip_synth/ext_state.json` (ativos) e `~/.pip_synth/licenses.json` (códigos).
+Os suplementos que falharem ao ativar ficam na lista com o erro e este é lançado no log
+(`%USERPROFILE%\\.pip_synth\\crash.log`). Os `.pipsynth` que puser em `ext\` na raiz do projeto
+são copiados para `dist\pip_synth\ext` no build.
+
+### Criar suplementos: `ext_pack_tool.py`
+Ferramenta à parte (não faz parte do programa), com interface gráfica e linha de comandos:
+
+    python ext_pack_tool.py                                     # interface gráfica
+    python ext_pack_tool.py novo meu_pacote --type vocal        # pasta modelo + extconfig.txt
+    python ext_pack_tool.py empacotar meu_pacote -o meu_pacote.pipsynth
+    python ext_pack_tool.py empacotar meu_pacote --exigir-codigo --code ABCD-EFGH-JKLM-NPQR
+    python ext_pack_tool.py ler meu_pacote.pipsynth --code ABCD-EFGH-JKLM-NPQR
+    python ext_pack_tool.py codigo                             # gera um código de licença
+
+O pacote recebe a assinatura HMAC no cabeçalho e, com `require_code = yes`, os HMAC dos códigos
+aceites (`keycheck`); o comprador escreve o código em *Suplementos → Introduzir código de licença…*
+e o programa passa a deixar ativar. A pasta de origem tem de ter o `extconfig.txt` (a ferramenta
+cria um modelo). Três exemplos já vêm em `ext\` no repositório (`EXEMPLOS.txt`).
 
 ## DiffSinger (experimental)
 Importe uma pasta DiffSinger no formato do OpenUtau (com `dsconfig.yaml`, `phonemes.txt/json`, `acoustic.onnx`; opcional `dsdict.yaml`) em *Cantores → Importar pasta*. O programa reconhece-a como «DiffSinger (ONNX)» e, nas faixas com esse cantor, ignora o phonemizer/resampler UTAU: letras → fonemas (phonemizer **japonês**: dsdict, hiragana/katakana/romaji, ん, っ, ー = prolongar, R = pausa) → durações → f0 (nota + portamento + vibrato + curva de pitch desenhada) → modelo acústico → vocoder NSF-HiFiGAN (ONNX).
@@ -184,6 +232,10 @@ Confere se todos os textos da interface têm tradução em inglês.
     python tools/ustx_to_chrproject.py projeto.ustx
 Converte um projeto do OpenUtau (precisa de `pip install pyyaml`).
 
+    python tools/make_ext_folder.py
+Cria a pasta dos suplementos (`dist\pip_synth\ext`, com `LEIA-ME.txt`) e copia para lá os
+`.pipsynth` de `ext\` — é o passo que o `build_exe.bat` corre depois de compilar.
+
 ## Windows: abrir e criar .exe
 - **`iniciar.bat`** – duplo-clique: instala o que faltar (`requirements.txt`, o `pyworld` para o motor WORLD e,
   se faltar, o suporte NNSVS) e abre o programa.
@@ -193,5 +245,7 @@ Converte um projeto do OpenUtau (precisa de `pip install pyyaml`).
   resto. Se falhar, o programa abre na mesma sem o WORLD e não volta a insistir sozinho; para tentar outra vez:
   `instalar_world.bat force`.
 - **`build_exe.bat`** – duplo-clique: gera `dist\pip_synth\pip_synth.exe` (PyInstaller, pasta completa; distribua a pasta inteira).
-  Instala o `pyworld` antes de compilar, por isso o WORLD já vai dentro do `.exe`.
+  Instala o `pyworld` antes de compilar, por isso o WORLD já vai dentro do `.exe`. No fim cria
+  `dist\pip_synth\ext\` — a pasta dos suplementos (`.pipsynth`), ao lado do exe, como o programa
+  espera (os exemplos de `ext\` vão lá dentro; ver *Suplementos (.pipsynth)*).
 - Erros inesperados ficam em `%USERPROFILE%\.pip_synth\crash.log` e aparecem numa caixa de diálogo.

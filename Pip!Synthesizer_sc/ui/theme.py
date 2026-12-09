@@ -80,6 +80,30 @@ def get(theme_id: str) -> Theme:
     return _BY_ID.get(theme_id, THEMES[0])
 
 
+def register(t: Theme) -> None:
+    """Regista um tema novo (vem de um suplemento .pipsynth da pasta ext/)."""
+    global _current
+    _BY_ID[t.id] = t
+    if t not in THEMES:
+        THEMES.append(t)
+    if _current.id not in _BY_ID:        # o tema ativo foi removido entretanto
+        _current = THEMES[0]
+
+
+def unregister(theme_id: str) -> bool:
+    """Remove um tema (suplemento desativado). Devolve True se era o tema ativo."""
+    global _current
+    t = _BY_ID.pop(theme_id, None)
+    if t is None:
+        return False
+    if t in THEMES:
+        THEMES.remove(t)
+    was_current = _current.id == theme_id
+    if was_current:
+        _current = THEMES[0]
+    return was_current
+
+
 QSS = Template("""
 QWidget { color: $text; font-size: 10pt; }
 QMainWindow, QDialog, QWidget#page { background: $bg; }

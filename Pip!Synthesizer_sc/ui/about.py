@@ -13,7 +13,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout,
                                QWidget)
 
-from core import crypto, project
+from core import crypto, ext, project
 from core.i18n import tr
 from ui import branding, theme
 
@@ -51,6 +51,7 @@ def module_versions() -> list[tuple[str, str]]:
         rows.append((name, _version(dist, module) or tr("não instalado")))
     rows.append((tr("Formato {f}", f=".chrproject"), str(project.VERSION)))
     rows.append((tr("Formato {f}", f=".chrvoice"), str(crypto.VERSION)))
+    rows.append((tr("Formato {f}", f=".pipsynth"), str(ext.VERSION)))
     return rows
 
 

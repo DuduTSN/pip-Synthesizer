@@ -1,0 +1,11 @@
+pip!Synthesizer – pasta de suplementos
+======================================
+
+Coloque aqui os ficheiros .pipsynth (suplementos) e clique em «Atualizar» na página
+Suplementos do menu principal (ou reinicie o programa).
+
+Cada suplemento é um ficheiro único .pipsynth, com o tipo, o nome e a versão escritos num
+extconfig.txt dentro do próprio pacote. Para criar os seus, use a ferramenta
+«ext_pack_tool.py» que vem no código-fonte.
+
+Este ficheiro pode ser apagado.

@@ -1,0 +1,27 @@
+Exemplos de suplementos
+=======================
+
+Estes três ficheiros são para experimentar a página «Suplementos» — apague-os quando quiser.
+
+exemplo_tema.pipsynth
+    Tema Exemplo (rosa + violeta). Ativar em Suplementos e escolher em
+    Definições → Tema (ou Ver → Tema).
+
+exemplo_voz.pipsynth
+    Voz de Exemplo: voicebank de teste com as vogais a, e, i, o, u.
+    Ativar em Suplementos e aparece em Cantores (e nas faixas dos projetos).
+
+exemplo_voz_paga.pipsynth
+    Voz Paga (exemplo): igual ao anterior, mas exige o código de licença do comprador
+    antes de poder ser ativado.
+
+    Código: CMHR-QWXR-VLJK-6H35
+
+    Como usar: Suplementos → selecionar «Voz Paga (exemplo)» →
+    «Introduzir código de licença…» → escrever o código → «Ativar».
+
+Cada suplemento é um ficheiro único .pipsynth (zip encriptado com assinatura); o programa só
+lê o cabeçalho ao listar e só desencripta o que for ativado.
+
+Para criar os seus: ext_pack_tool.py (interface gráfica ou linha de comandos) — ver o
+LEIA-ME.txt da pasta do kit / do código-fonte.

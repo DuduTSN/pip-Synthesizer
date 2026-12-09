@@ -118,10 +118,22 @@ def main():
     step(0.55, tr("A carregar cantores…"))
     from core.library import Library
     library = Library()
+    step(0.68, tr("A carregar suplementos…"))
+    from core import ext
+    ext_errors = ext.init(library)
     step(0.80, tr("A preparar a interface…"))
     from ui.main_window import MainWindow
     win = MainWindow(settings, library)
     step(1.00, tr("Pronto!"))
+    if ext_errors:   # suplementos com erro ficam na lista, mas avisa-se (e guarda-se no log)
+        try:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            with open(LOG_FILE, "a", encoding="utf-8") as f:
+                f.write("suplementos:\n" + "\n".join("  " + e for e in ext_errors) + "\n")
+        except OSError:
+            pass
+        win.statusBar().showMessage(tr("Suplementos com problemas: {n} (ver {log})",
+                                       n=len(ext_errors), log=LOG_FILE), 12000)
 
     def finish():
         animate = settings.get("animations")

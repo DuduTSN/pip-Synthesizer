@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog
 from core.engine import DEFAULT_ENGINE, merged
 from core.i18n import tr
 from core.phonemizers import PHONEMIZERS
-from core.resamplers import RESAMPLERS, bundled_resampler
+from core.resamplers import RESAMPLERS, ExternalResampler, bundled_resampler
 from ui.cache_panel import CachePanel
 
 
@@ -332,7 +332,7 @@ class EngineTab(QWidget):
         self.rs_desc.setText(desc)
         self.g_trans.setEnabled(rid.startswith(("psola", "world")))
         self.g_wd.setEnabled(rid.startswith("world"))
-        self.g_ext.setEnabled(rid == "external")
+        self.g_ext.setEnabled(issubclass(cls, ExternalResampler))   # inclui resamplers de suplementos
         self.auto_render.setEnabled(self.use_cache.isChecked())   # sem cache não há onde guardar o que se adianta
         for w in (self.vdepth, self.vrate, self.vdelay):
             w.setEnabled(rid in ("psola_phrase", "world_phrase"))
