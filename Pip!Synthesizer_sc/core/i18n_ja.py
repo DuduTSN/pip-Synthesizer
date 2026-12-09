@@ -594,4 +594,7 @@ JA = {
     "vocal — voz (voicebank)": "vocal — 声（ボイスバンク）",
     "«base» tem de ser cv, direct, vcv ou cvvc (não é: {b}).": "「base」は cv, direct, vcv, cvvc のいずれかでなければなりません（現在: {b}）。",
     "«{name}» exige um código de licença.": "「{name}」にはライセンスコードが必要です。",
+    "O suplemento tem {n} ficheiros .chrvoice — deixe apenas um na pasta.": "サプリメントに .chrvoice ファイルが {n} 個あります — フォルダーには 1 個だけにしてください。",
+    "Não é um ficheiro .chrvoice válido: {e}": "有効な .chrvoice ファイルではありません: {e}",
+    "Cole aqui a pasta do voicebank (wavs + config.ini / oto.ini) ou um .chrvoice já empacotado.": "ここに voicebank のフォルダー（wavs + config.ini / oto.ini）または既にパッケージ化した .chrvoice を入れてください。",
 }

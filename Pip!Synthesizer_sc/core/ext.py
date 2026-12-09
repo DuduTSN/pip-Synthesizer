@@ -18,7 +18,10 @@ escreve o código em *Suplementos* (guardado em `~/.pip_synth/licenses.json`).
 Tipos (campo `type=` do extconfig.txt):
 
     vocal  → voicebank: materializa-se em ~/.pip_synth/ext_data/<id>.chrvoice e entra na
-             biblioteca de cantores (desativar tira-o da lista e apaga o ficheiro)
+             biblioteca de cantores (desativar tira-o da lista e apaga o ficheiro);
+             a pasta pode levar os wavs soltos (wavs + config.ini / oto.ini) OU um
+             .chrvoice já empacotado ao lado do extconfig.txt — nos dois casos a voz
+             carrega (o .chrvoice é aberto por dentro)
     theme  → tema novo (theme.json) registado em ui/theme.py, aparece em Definições/Ver
     sound  → resampler (um executável) ou vocoder (pasta para ~/.pip_synth/vocoders)
     lang   → phonemizer: base (cv, direct, vcv ou cvvc) + tabela «letra = alias» (aliases.txt)
@@ -326,6 +329,31 @@ def open_pipsynth(path: str) -> dict[str, bytes]:
     return out
 
 
+def unwrap_chrvoice(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Suplemento «vocal» com um `.chrvoice` dentro: devolve os ficheiros de dentro dele.
+
+    A pasta do suplemento pode levar o voicebank solto (wavs + config.ini) OU um
+    `.chrvoice` já empacotado ao lado do extconfig.txt — nos dois casos a voz tem de
+    carregar, por isso o .chrvoice é aberto por dentro e é ele que vai no pacote.
+    """
+    from core import crypto
+    names = sorted(n for n in files if n.lower().endswith(".chrvoice"))
+    if not names:
+        return files
+    if len(names) > 1:
+        raise ExtError(tr("O suplemento tem {n} ficheiros .chrvoice — deixe apenas um na pasta.",
+                          n=len(names)))
+    try:
+        inner = crypto.open_chrvoice_bytes(files[names[0]])
+    except crypto.WrongPasswordError as e:
+        raise ExtError(str(e))            # «Este cantor requer palavra-passe.» / corrompido
+    except crypto.InvalidChrVoice as e:
+        raise ExtError(tr("Não é um ficheiro .chrvoice válido: {e}", e=e))
+    out = {n: b for n, b in files.items() if n not in names}
+    out.update(inner)
+    return out
+
+
 def _pack_image(folder: str) -> str:
     """Imagem do personagem/capa do pacote (base64), se houver uma na raiz."""
     try:
@@ -375,12 +403,27 @@ def pack_folder(folder: str, out_path: str, codes: tuple | list = (), progress=N
             files.append((full, os.path.relpath(full, folder).replace(os.sep, "/")))
     if not files:
         raise ExtError(tr("A pasta do suplemento está vazia."))
+    entries = None
+    if str(header.get("type") or "") == "vocal" and \
+            any(rel.lower().endswith(".chrvoice") for _, rel in files):
+        # a voz já vem empacotada: põe no .pipsynth o conteúdo de dentro do .chrvoice
+        blobs = {}
+        for full, rel in files:
+            with open(full, "rb") as f:
+                blobs[rel] = f.read()
+        entries = list(unwrap_chrvoice(blobs).items())
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        for i, (full, rel) in enumerate(files):
-            z.write(full, rel)
-            if progress:
-                progress(i + 1, len(files))
+        if entries is not None:
+            for i, (name, data) in enumerate(entries):
+                z.writestr(name, data)
+                if progress:
+                    progress(i + 1, len(entries))
+        else:
+            for i, (full, rel) in enumerate(files):
+                z.write(full, rel)
+                if progress:
+                    progress(i + 1, len(files))
     hbytes = json.dumps(header, ensure_ascii=False).encode("utf-8")
     prefix = MAGIC + struct.pack(">BBI", VERSION, flags, len(hbytes)) + hbytes
     salt, nonce = os.urandom(16), os.urandom(12)
@@ -573,6 +616,7 @@ def _image_from_header(info: dict) -> str:
 def _act_vocal(info: dict, files: dict):
     """Suplemento de voz → .chrvoice em ~/.pip_synth/ext_data + entrada na biblioteca."""
     from core import crypto
+    files = unwrap_chrvoice(files)   # veio um .chrvoice dentro? abre-o e leva os wavs de dentro
     os.makedirs(EXTRACT_DIR, exist_ok=True)
     out = os.path.join(EXTRACT_DIR, _safe(info["id"]) + ".chrvoice")
     meta = {"name": info["name"], "author": info["author"],

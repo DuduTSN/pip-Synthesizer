@@ -108,6 +108,8 @@ O `extconfig.txt` dentro do pacote diz o que é:
 
 - `vocal` – voicebank: materializa-se em `~/.pip_synth/ext_data/<id>.chrvoice` (nada em claro no
   disco que já não esteja encriptado) e entra em *Cantores*; desativar tira-o da lista e apaga-o.
+  A pasta pode levar os wavs soltos (wavs + config.ini) **ou um `.chrvoice` já empacotado** ao
+  lado do `extconfig.txt` — nos dois casos a voz carrega (o `.chrvoice` é aberto por dentro).
 - `theme` – tema novo (ficheiro `theme.json`), aparece em *Definições → Tema* e em *Ver → Tema*.
 - `sound` – `sound=resampler` com `file=resampler.exe` (motor extra na aba Motor, com as opções do
   resampler externo) ou `sound=vocoder` com `vocoder=<nome>` (extrai para `~/.pip_synth/vocoders/<nome>/`,

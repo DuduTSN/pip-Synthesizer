@@ -70,7 +70,7 @@ def read_header(path: str) -> dict:
 
 def write_encrypted(raw: bytes, out_path: str, password: str | None = None,
                     meta: dict | None = None) -> None:
-    """Cabeçalho + AES-256-GCM → ficheiro no disco (usado por pack_folder e pelos suplementos)."""
+    """Zip em memória → cabeçalho + AES-256-GCM → ficheiro no disco."""
     header = {"name": os.path.basename(os.path.normpath(out_path)), "author": "",
               "description": "", "created": int(time.time())}
     header.update(meta or {})
@@ -113,10 +113,8 @@ def pack_folder(folder: str, out_path: str, password: str | None = None,
     write_encrypted(buf.getvalue(), out_path, password, header)
 
 
-def open_chrvoice(path: str, password: str | None = None) -> dict[str, bytes]:
-    """Desencripta em memória (nada é escrito no disco). Devolve {nome: bytes}."""
-    with open(path, "rb") as f:
-        blob = f.read()
+def open_chrvoice_bytes(blob: bytes, password: str | None = None) -> dict[str, bytes]:
+    """Desencripta um .chrvoice já em memória (nada é escrito no disco)."""
     flags, _, prefix, salt, nonce, ct = _split(blob)
     if (flags & FLAG_PASSWORD) and not password:
         raise WrongPasswordError(tr("Este cantor requer palavra-passe."))
@@ -131,3 +129,9 @@ def open_chrvoice(path: str, password: str | None = None) -> dict[str, bytes]:
             if not info.is_dir():
                 out[info.filename] = z.read(info)
     return out
+
+
+def open_chrvoice(path: str, password: str | None = None) -> dict[str, bytes]:
+    """Desencripta em memória (nada é escrito no disco). Devolve {nome: bytes}."""
+    with open(path, "rb") as f:
+        return open_chrvoice_bytes(f.read(), password)

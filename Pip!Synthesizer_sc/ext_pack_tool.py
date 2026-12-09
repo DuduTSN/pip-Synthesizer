@@ -29,7 +29,7 @@ from core.i18n import tr           # noqa: E402
 
 TYPES = ("vocal", "theme", "sound", "lang")
 TYPE_HINTS = {
-    "vocal": "Cole aqui a pasta do voicebank (wavs + config.ini / oto.ini).",
+    "vocal": "Cole aqui a pasta do voicebank (wavs + config.ini / oto.ini) ou um .chrvoice já empacotado.",
     "theme": "Escreva as cores no theme.json (a ferramenta cria um modelo).",
     "sound": "Ponha o resampler.exe (ou os ficheiros do vocoder) nesta pasta.",
     "lang": "Escreva as correspondências «letra = alias» no aliases.txt.",

@@ -594,4 +594,7 @@ ZH = {
     "vocal — voz (voicebank)": "vocal — 声音（voicebank）",
     "«base» tem de ser cv, direct, vcv ou cvvc (não é: {b}).": "“base” 必须是 cv、direct、vcv 或 cvvc（当前为：{b}）。",
     "«{name}» exige um código de licença.": "“{name}” 需要许可证代码。",
+    "O suplemento tem {n} ficheiros .chrvoice — deixe apenas um na pasta.": "扩展包中有 {n} 个 .chrvoice 文件 — 文件夹里只保留一个。",
+    "Não é um ficheiro .chrvoice válido: {e}": "不是有效的 .chrvoice 文件：{e}",
+    "Cole aqui a pasta do voicebank (wavs + config.ini / oto.ini) ou um .chrvoice já empacotado.": "把 voicebank 文件夹（wavs + config.ini / oto.ini）或已打包的 .chrvoice 放在这里。",
 }

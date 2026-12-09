@@ -705,4 +705,7 @@ EN = {
     "vocal — voz (voicebank)": "vocal — voice (voicebank)",
     "«base» tem de ser cv, direct, vcv ou cvvc (não é: {b}).": "“base” must be cv, direct, vcv or cvvc (it is: {b}).",
     "«{name}» exige um código de licença.": "“{name}” requires a licence code.",
+    "O suplemento tem {n} ficheiros .chrvoice — deixe apenas um na pasta.": "The supplement has {n} .chrvoice files — leave only one in the folder.",
+    "Não é um ficheiro .chrvoice válido: {e}": "Not a valid .chrvoice file: {e}",
+    "Cole aqui a pasta do voicebank (wavs + config.ini / oto.ini) ou um .chrvoice já empacotado.": "Put the voicebank folder here (wavs + config.ini / oto.ini) or an already packed .chrvoice.",
 }
