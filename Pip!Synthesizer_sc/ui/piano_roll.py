@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import copy
 
+import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QLinearGradient, QPainter, QPen
 from PySide6.QtGui import QPolygonF, QShortcut
 from PySide6.QtWidgets import (QAbstractScrollArea, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame,
                                QInputDialog, QLabel, QLineEdit)
 
+from core import pitchcurve as pcurve
 from core.i18n import tr
 from core.project import Note, Project
 from ui import theme
@@ -77,6 +79,7 @@ class PianoRoll(QAbstractScrollArea):
         self._mq_base: list[Note] = []
         self.playhead: float | None = None
         self.start_beat = 0.0
+        self.show_pitch_lines = False   # botão «Linhas de pitch» da barra de topo
         self._mode = None
         self._grab = 0.0
         self._undo: list = []
@@ -86,6 +89,7 @@ class PianoRoll(QAbstractScrollArea):
         QShortcut(QKeySequence.Undo, self, activated=self.undo)
         self.horizontalScrollBar().valueChanged.connect(self._view_changed)
         self.verticalScrollBar().valueChanged.connect(lambda _: self.viewport().update())
+        self.changed.connect(self.viewport().update)   # a curva muda fora do roll (barra de pitch)
         theme.bus.changed.connect(self.viewport().update)
         self._update_bars()
         self.verticalScrollBar().setValue((PITCH_MAX - 76) * ROW_H)
@@ -110,6 +114,13 @@ class PianoRoll(QAbstractScrollArea):
         self.ti = max(0, min(ti, len(self.project.tracks) - 1))
         self.sel, self.selected = [], None
         self.viewport().update()
+
+    def set_show_pitch_lines(self, on: bool):
+        """Botão «Linhas de pitch» da barra de topo: mostra a curva da faixa por cima das notas."""
+        on = bool(on)
+        if on != self.show_pitch_lines:
+            self.show_pitch_lines = on
+            self.viewport().update()
 
     def _push_undo(self):
         self._undo.append([(copy.deepcopy(t.notes), copy.deepcopy(t.pitch)) for t in self.project.tracks])
@@ -275,6 +286,36 @@ class PianoRoll(QAbstractScrollArea):
                 return n
         return None
 
+    def _y_of_f(self, pitch: float) -> float:
+        """y de um pitch não inteiro (para desenhar a curva de cêntimos por cima das notas)."""
+        return RULER_H + (PITCH_MAX - pitch) * ROW_H - self.verticalScrollBar().value()
+
+    def _paint_pitch_lines(self, p: QPainter, w: int):
+        """Desenha a curva de pitch da faixa (cêntimos) sobre cada nota da faixa atual.
+
+        A curva é relativa ao pitch da nota (0 = afinação exata da nota), por isso o traço
+        ondula por dentro do retângulo da nota; o contorno escuro garante contraste nas notas
+        claras e escuras.
+        """
+        pts = self.track.pitch
+        p.setRenderHint(QPainter.Antialiasing)
+        under, top = QPen(QColor(0, 0, 0, 155), 3.0), QPen(QColor("#ffffff"), 1.6)
+        for n in self.notes:
+            r = self._rect(n)
+            if r.right() < KEY_W or r.left() > w:
+                continue
+            x0, x1 = max(r.left(), KEY_W), min(r.right(), w)
+            if x1 - x0 < 2:
+                continue
+            xs = np.arange(x0, x1 + 0.5, 2.0)
+            cents = pcurve.sample(pts, [self.beat_of(float(x)) for x in xs])
+            poly = QPolygonF([QPointF(float(x), self._y_of_f(n.pitch + float(c) / 100.0))
+                              for x, c in zip(xs, cents)])
+            p.setPen(under)
+            p.drawPolyline(poly)
+            p.setPen(top)
+            p.drawPolyline(poly)
+
     # ----------------------------------------------------------- desenho
     def paintEvent(self, _):
         th = theme.current()
@@ -355,6 +396,10 @@ class PianoRoll(QAbstractScrollArea):
             acc.setAlpha(45)
             p.setBrush(acc)
             p.drawRect(self._marquee)
+
+        # linhas de pitch da faixa por cima das notas (botão «Linhas de pitch» do topo)
+        if self.show_pitch_lines and self.track.pitch:
+            self._paint_pitch_lines(p, w)
 
         # régua
         p.setRenderHint(QPainter.Antialiasing, False)

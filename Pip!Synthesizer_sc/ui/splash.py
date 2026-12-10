@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QWidget
 from core.i18n import tr
 from ui import branding, theme
 
-VERSION = "1.01"
+VERSION = "1.02"
 
 
 def _hexagon(cx: float, cy: float, r: float, rot: float) -> QPolygonF:

@@ -19,6 +19,16 @@ from ui.track_dialog import TrackDialog
 from ui.splash import VERSION
 from ui.transport import Portrait, TransportBar
 
+# Estilos do «Pitch automático»: (id, rótulo, descrição) – traduzidos no momento do uso,
+# para acompanhar a língua escolhida nas Definições
+def _auto_styles():
+    return (
+        ("normal", tr("Normal"), tr("Só vibrato no fim das notas longas.")),
+        ("cool", tr("Cool"), tr("Vibrato e um pouco de vocal fry no início de cada nota.")),
+        ("solid", tr("Solid"), tr("Tom reto e firme: cada nota entra com decisão e mantém-se plana.")),
+        ("sweet", tr("Sweet"), tr("Estilo idol fofa: a curva começa e acaba no topo de cada nota.")),
+    )
+
 
 class EditorPage(QWidget):
     changed = Signal()
@@ -95,6 +105,18 @@ class EditorPage(QWidget):
         self.btn_timing.toggled.connect(self.ph_lane.setVisible)
         tools.addSpacing(8)
         tools.addWidget(self.btn_timing)
+        # linhas de pitch por cima das notas + escrita automática das expressões
+        self.btn_pitch_lines = QPushButton(" " + tr("Linhas de pitch"))
+        self.btn_pitch_lines.setCheckable(True)
+        self.btn_pitch_lines.setToolTip(tr("Mostrar as linhas de pitch da faixa por cima das notas"))
+        self.btn_pitch_lines.toggled.connect(self.roll.set_show_pitch_lines)
+        tools.addWidget(self.btn_pitch_lines)
+        self.btn_autopitch = QPushButton(" " + tr("Pitch automático"))
+        tip = tr("Analisar as notas e escrever as expressões de pitch da faixa:") + "".join(
+            "\n• " + label + ": " + desc for _, label, desc in _auto_styles())
+        self.btn_autopitch.setToolTip(tip)
+        self.btn_autopitch.clicked.connect(self._auto_pitch)
+        tools.addWidget(self.btn_autopitch)
         hint = QLabel(tr("Pincel: clique/arraste cria e estica notas • Selecionar: clique ou arraste uma área • "
                          "Ctrl/Shift+clique: somar à seleção • ↑/↓: sobe/desce (Shift = oitava) • "
                          "duplo-clique: letra • botão direito: apagar • Ctrl+roda: zoom • "
@@ -186,6 +208,8 @@ class EditorPage(QWidget):
         for b in self.tool_buttons.values():
             b.setVisible(not is_talk)
         self.btn_timing.setVisible(not is_talk)
+        self.btn_pitch_lines.setVisible(not is_talk)
+        self.btn_autopitch.setVisible(not is_talk)
 
         if is_talk:
             self.talk_editor.set_track(t)
@@ -275,6 +299,37 @@ class EditorPage(QWidget):
     def _modified(self):
         self.arr.update()
         self.changed.emit()
+
+    # ------------------------------------------------------- pitch automático
+    def _auto_pitch(self):
+        """Menu «Pitch automático»: escreve as expressões de pitch da faixa no estilo escolhido."""
+        from PySide6.QtWidgets import QMenu
+        t = self.project.tracks[self.current]
+        if not t.notes:
+            QMessageBox.information(self, tr("Pitch automático"), tr("Esta faixa não tem notas."))
+            return
+        m = QMenu(self)
+        for style, label, desc in _auto_styles():
+            a = m.addAction(label)
+            a.setToolTip(desc)
+            a.setData(style)
+        sel = m.exec(self.btn_autopitch.mapToGlobal(self.btn_autopitch.rect().bottomLeft()))
+        if sel is not None:
+            self._apply_auto_pitch(str(sel.data()))
+
+    def _apply_auto_pitch(self, style: str):
+        """Gera a curva do estilo `style` e substitui a curva da faixa (com desfazer)."""
+        from PySide6.QtCore import QPoint
+        from PySide6.QtWidgets import QToolTip
+        from core import autopitch
+        t = self.project.tracks[self.current]
+        self.roll._push_undo()
+        t.pitch[:] = autopitch.generate(t.notes, self.project.tempo, style)
+        self.roll.changed.emit()          # repinta o piano roll (se as linhas estão ligadas) e a barra de pitch
+        label = {s: lb for s, lb, _ in _auto_styles()}.get(style, style)
+        QToolTip.showText(self.btn_autopitch.mapToGlobal(QPoint(0, self.btn_autopitch.height())),
+                          tr("Expressões de pitch geradas: {style}.", style=label),
+                          self.btn_autopitch)
 
     # ---------------------------------------------------------- transporte
     def _tempo(self, v):

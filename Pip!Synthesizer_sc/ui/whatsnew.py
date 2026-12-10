@@ -17,6 +17,21 @@ from core.i18n import tr
 def releases() -> list[tuple[str, list[tuple[str, str]]]]:
     """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
     return [
+        ("1.02", [
+            (tr("Linhas de pitch"),
+             tr("Novos botões na barra de topo do piano roll: «Linhas de pitch» desenha a curva de afinação da "
+                "faixa por cima das notas (só aparece quando o botão está ligado) e «Pitch automático» analisa "
+                "as notas e escreve as expressões de uma vez.")),
+            (tr("Pitch automático"),
+             tr("O «Pitch automático» tem quatro estilos: Normal (só vibrato no fim das notas longas), Cool "
+                "(vibrato e vocal fry à entrada), Solid (tom reto e firme) e Sweet (idol fofa: a curva começa e "
+                "acaba no topo de cada nota). Está na barra de topo, ao lado de «Timing dos fonemas», e "
+                "desfaz-se com Ctrl+Z.")),
+            (tr("Género"),
+             tr("Nas propriedades da faixa há o controlo «Género»: muda o timbre da voz para grave (−) ou "
+                "agudo (+) em semitons, sem desafinar. Funciona nos motores WORLD e DiffSinger e no resampler "
+                "externo (flag g do UTAU).")),
+        ]),
         ("1.01", [
             (tr("Suplementos"),
              tr("Nova página «Suplementos» no menu inicial: ponha ficheiros .pipsynth na pasta ext/ ao lado do "

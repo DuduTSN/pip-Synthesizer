@@ -44,8 +44,16 @@ class TrackDialog(QDialog):
         self.pan.setRange(-100, 100)
         self.pan.setValue(int(track.pan * 100))
         self.pan_l = QLabel()
+        self.gender = QSlider(Qt.Horizontal)
+        self.gender.setRange(-12, 12)
+        self.gender.setValue(int(round(getattr(track, "gender", 0.0))))
+        self.gender.setToolTip(tr("Tom da voz em semitons: grave (−) ou agudo (+), sem desafinar. "
+                                  "Muda o timbre nos motores WORLD, DiffSinger e no resampler externo "
+                                  "(flag g); não tem efeito em PSOLA, HTS e NNSVS."))
+        self.gender_l = QLabel()
         self.vol.valueChanged.connect(self._labels)
         self.pan.valueChanged.connect(self._labels)
+        self.gender.valueChanged.connect(self._labels)
         self._labels()
 
         form = QFormLayout()
@@ -64,6 +72,10 @@ class TrackDialog(QDialog):
         row.addWidget(self.pan, 1)
         row.addWidget(self.pan_l)
         form.addRow(tr("Pan:"), row)
+        row = QHBoxLayout()
+        row.addWidget(self.gender, 1)
+        row.addWidget(self.gender_l)
+        form.addRow(tr("Género:"), row)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
@@ -84,6 +96,9 @@ class TrackDialog(QDialog):
         self.vol_l.setText(f"{self.vol.value()}%")
         v = self.pan.value()
         self.pan_l.setText(tr("centro") if v == 0 else f"{tr('E') if v < 0 else tr('D')} {abs(v)}")
+        g = self.gender.value()
+        self.gender_l.setText(tr("Normal") if g == 0 else
+                              f"{tr('Grave') if g < 0 else tr('Agudo')} {abs(g)}")
 
     def apply(self, track):
         track.name = self.name.text().strip() or track.name
@@ -91,3 +106,4 @@ class TrackDialog(QDialog):
         track.singer_path, track.singer_name = self.singer.currentData()
         track.volume = self.vol.value() / 100.0
         track.pan = self.pan.value() / 100.0
+        track.gender = float(self.gender.value())

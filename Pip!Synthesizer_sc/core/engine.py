@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 import numpy as np
 
@@ -93,6 +94,26 @@ def apply_forced(opts: dict, bank) -> dict:
     return out
 
 
+def track_opts(opts: dict, track) -> dict:
+    """Opts com o género/timbre da faixa aplicado (`Track.gender` em semitons: − grave, + agudo).
+
+    São formantes (timbre), não afinação: o WORLD soma-o em `world_formant`, o DiffSinger recebe-o
+    como entrada «gender» e o resampler externo leva a flag `g` do UTAU. Os motores PSOLA, HTS e
+    NNSVS não têm controlo de formantes, por aqui não fazem nada.
+    """
+    g = float(getattr(track, "gender", 0.0) or 0.0)
+    if abs(g) < 1e-6:
+        return opts
+    out = dict(opts)
+    out["world_formant"] = float(out.get("world_formant", 0.0) + g)
+    v = int(round(g * 100.0 / 12.0))
+    flags = str(out.get("external_flags") or "")
+    if v and not re.search(r"(^|\s)[gG]-?\d", flags):   # uma flag g já escrita à mão manda mais
+        out["external_flags"] = (flags + f" g{v}").strip()
+    out["ds_gender"] = g / 12.0     # DiffSinger: entrada «gender» em −1..1
+    return out
+
+
 from core.diffsinger import Cancelled, DiffSingerBank, render_notes  # noqa: E402
 from core.nnsvs_bank import NNSVSBank, render_notes as nn_render_notes  # noqa: E402
 from core.hts_bank import HTSBank, render_notes as hts_render_notes  # noqa: E402
@@ -160,7 +181,7 @@ def render_project(project, banks, progress=None, from_sec=0.0, cancel=None):
             def cb(a, b, k=k):
                 progress(k * 1000 + int(1000 * a / max(b, 1)), n * 1000)
         # o cantor pode impor o motor («engine=» no config.ini): manda mais que o projeto
-        topts = apply_forced(opts, entry[0])
+        topts = track_opts(apply_forced(opts, entry[0]), t)   # + género/timbre da faixa
         if getattr(t, "track_type", "song") == "talk":
             audio, miss = render_talk_track(topts, t, project.tempo, entry[0], entry[1], cb, cancel)
         else:
@@ -240,7 +261,7 @@ def prerender_project(project, banks, progress=None, cancel=None, first_sec=0.0,
                 progress(k * 1000 + int(1000 * a / max(b, 1)), n * 1000)
         # first_sec: prioridade ao que está à frente do cursor; skip_earlier=False
         # deixa o motor tratar o resto se o orçamento permitir
-        render_track(apply_forced(opts, entry[0]), t.notes, project.tempo, entry[0], entry[1],
+        render_track(track_opts(apply_forced(opts, entry[0]), t), t.notes, project.tempo, entry[0], entry[1],
                      cb, t.pitch, cancel, first_sec, skip_earlier=False, collect=False)
         if opts.get("_prerender_more"):
             more = True

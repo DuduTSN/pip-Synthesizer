@@ -30,6 +30,9 @@ experimental); também pode usar um **resampler externo** compatível com UTAU, 
   propriedades: cor, cantor, volume, pan) com as *partes* de cada faixa ao longo do tempo;
   **piano roll** por baixo (linhas coloridas por nota; as outras faixas aparecem em «fantasma»).
 - Cada faixa tem o seu próprio cantor; mute/solo/volume/pan entram na mistura estéreo.
+- **Género** (timbre): nas propriedades da faixa (F2) o controlo «Género» muda a voz para **grave (−)** ou
+  **agudo (+)** em semitons, sem desafinar — funciona nos motores WORLD e DiffSinger e no resampler externo
+  (flag `g` do UTAU); em PSOLA, HTS e NNSVS não tem efeito.
 - **Temas**: Noite, Claro, Sakura, Ciano e Clássico (cinza + laranja), também em *Ver → Tema*.
 - **Idioma**: português e inglês, em *Definições → Idioma* ou *Ver → Idioma*. A mudança aplica-se ao
   reiniciar (o programa oferece reiniciar logo). Para acrescentar um idioma, copie `core/i18n_en.py`
@@ -46,6 +49,13 @@ faixa), F2 (propriedades da faixa), Ctrl+L (inserir letra), Ctrl+E (motor), Ctrl
 **Piano roll – ferramentas e seleção**
 - **Pincel** (B): clique cria uma nota, arrastar estica-a. **Selecionar** (V): clique numa nota, ou arraste uma
   área vazia para apanhar várias. Os botões estão por cima do piano roll.
+- **Linhas de pitch**: botão no topo (ao lado de *Timing dos fonemas*) que desenha a curva de afinação da
+  faixa **por cima das notas** — só aparece quando o botão está ligado; a barra por baixo do piano roll
+  continua a servir para desenhar à mão.
+- **Pitch automático**: botão no topo que analisa as notas e escreve as expressões de pitch de uma vez, em
+  quatro estilos — *Normal* (só vibrato no fim das notas longas), *Cool* (vibrato e vocal fry à entrada),
+  *Solid* (tom reto e firme) e *Sweet* (idol fofa: a curva começa e acaba no topo de cada nota).
+  Substitui a curva da faixa e desfaz-se com Ctrl+Z.
 - Ctrl/Shift+clique soma ou tira notas da seleção; arrastar move o grupo todo (início e altura);
   arrastar a ponta direita estica todas. Esc limpa a seleção; Delete ou botão direito apaga.
 - Ctrl+A seleciona tudo, Ctrl+C / Ctrl+X / Ctrl+V copiam, cortam e colam (também no menu *Editar*, e entre faixas).

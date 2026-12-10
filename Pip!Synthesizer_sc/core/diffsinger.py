@@ -772,7 +772,14 @@ def _acoustic_feed(bank, sess, toks, durs, f0, opts, lang=None, params=None):
             feed[nm] = np.ones((1, T), dtype=dt)
         elif nm in ("gender", "energy", "breathiness", "voicing", "tension", "key_shift"):
             pv = (params or {}).get(nm)         # previstos pelo modelo de variância, se existir
-            feed[nm] = pv[None, :].astype(dt) if pv is not None and len(pv) == T else np.zeros((1, T), dtype=dt)
+            if pv is not None and len(pv) == T:
+                feed[nm] = pv[None, :].astype(dt)
+            elif nm == "gender" and abs(float(opts.get("ds_gender", 0.0) or 0.0)) > 1e-6:
+                # género da faixa (Track.gender): timbre grave (−) ou agudo (+), em −1..1
+                g = float(opts["ds_gender"])
+                feed[nm] = np.full((1, T), int(round(g)) if np.dtype(dt).kind in "iu" else g, dtype=dt)
+            else:
+                feed[nm] = np.zeros((1, T), dtype=dt)
         elif nm == "spk_embed":
             vec = bank.speaker_vector(opts.get("ds_speaker", ""))
             if vec is None:
@@ -852,7 +859,8 @@ def _phrase_key(bank, toks, durs, f0, lang, opts, params=None) -> str:
         h.update(k.encode())
         h.update(np.asarray(params[k], dtype=np.float32).tobytes())
     return cache.make_key("ds", bank.signature(), lang, opts.get("ds_steps"), opts.get("ds_speedup"),
-                          opts.get("ds_speaker", ""), opts.get("ds_mel_base", ""), "melfix1", h.hexdigest())
+                          opts.get("ds_speaker", ""), opts.get("ds_mel_base", ""), opts.get("ds_gender", 0.0),
+                          "melfix1", h.hexdigest())
 
 
 def plan_phrases(bank: DiffSingerBank, notes, tempo: float, opts: dict, pitch=None):

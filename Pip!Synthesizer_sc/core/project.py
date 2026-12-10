@@ -73,6 +73,7 @@ class Track:
     mute: bool = False
     solo: bool = False
     track_type: TrackType = "song"   # "song" | "talk"
+    gender: float = 0.0   # timbre da voz em semitons: − grave / + agudo (formantes; 0 = original)
     notes: list[Note] = field(default_factory=list)
     pitch: list = field(default_factory=list)   # curva de pitch desenhada: [[beat, cêntimos], …]
     phrases: list[Phrase] = field(default_factory=list)  # só usado em track_type == "talk"
@@ -98,6 +99,7 @@ class Track:
             mute=bool(d.get("mute", False)),
             solo=bool(d.get("solo", False)),
             track_type=ttype,
+            gender=float(d.get("gender", 0.0)),
             notes=[Note(float(n["start"]), float(n["length"]), int(n["pitch"]),
                         str(n.get("lyric", "a")), str(n.get("phonemes", "")),
                         float(n.get("cons", 1.0))) for n in d.get("notes", [])],
