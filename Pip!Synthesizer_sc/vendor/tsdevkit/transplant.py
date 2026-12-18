@@ -109,7 +109,9 @@ def random_labels(n_scores=3000, seed=7):
         if rnd.random() < 0.25:                     # começa por pausa -> sil+pau
             sc.notes.append(S.Note(None, rnd.choice([0.5, 1]), "R"))
         p = rnd.randrange(36, 96)
-        for _ph in range(rnd.randrange(1, 5)):
+        # nº de frases: as perguntas C-Song_Len_Phrase<=N do CeVIO exigem
+        # partituras com até ~30 frases (o campo /J:@ é o nº total de frases)
+        for _ph in range(rnd.choice([1, 2, 2, 3, 4, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26, 30])):
             for _n in range(rnd.randrange(1, 12)):
                 p = max(36, min(95, p + rnd.choice([-19, -12, -7, -5, -2, -1, 0, 0, 1, 2, 3, 5, 7, 12, 19])))
                 r = rnd.random()
@@ -169,6 +171,46 @@ def _trees(v, name):
         return [v.duration_tree], v.duration_qs
     s = v.streams[name]
     return s.trees, s.questions
+
+
+def _all_leaves(tr):
+    if tr.leaf_only is not None:
+        return {H.Tree.leaf_index(tr.leaf_only)}
+    out = set()
+    for nd in tr.nodes.values():
+        for ch in (nd.no, nd.yes):
+            if isinstance(ch, str):
+                out.add(H.Tree.leaf_index(ch))
+    return out
+
+
+def leaf_coverage(voice, n_scores=3000, seed=7, parts=("MGC", "BAP", "DUR", "LF0"), labs=None):
+    """{stream: (alcancadas, total, pct, por_estado)} – folhas que os labels do
+    gerador conseguem atingir.
+
+    As folhas não alcançadas recebem no `transplant` a média das vizinhas (ou a
+    média global), o que dá espectros genéricos – é a principal fonte de voz
+    "borrada"/suja no CeVIO.  Quanto mais alto este número, mais limpa a voz.
+    """
+    if labs is None:
+        labs = random_labels(n_scores, seed)
+    out = {}
+    for name in parts:
+        if name != "DUR" and name not in voice.streams:
+            continue
+        to, qs = _trees(voice, name)
+        fq = _FastQ(qs)
+        tc = tl = 0
+        per = []
+        for tr in to:
+            if tr.leaf_only is not None:
+                tl += 1; tc += 1; per.append((1, 1)); continue
+            L = _all_leaves(tr)
+            R = {_leaf(tr, fq, i, l) for i, l in enumerate(labs)}
+            a, b = len(R & L), len(L)
+            tc += a; tl += b; per.append((a, b))
+        out[name] = (tc, tl, 100.0 * tc / max(tl, 1), per)
+    return out
 
 
 # ------------------------------------------------------------------ mistura de folhas

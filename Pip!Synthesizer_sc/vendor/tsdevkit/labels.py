@@ -80,6 +80,19 @@ def build_units(score: Score, lead_sec: float = 0.4, tail_sec: float = 0.5) -> l
             units.append(Unit("note", ph, n.pitch, t, n.length, cont, n.dynamic))
         t += n.length
     units.append(Unit("sil", ["sil"], None, t, tail_sec / spq))
+    # ん (N) antes de velar (k/g) → NG – a mesma regra fonética do frontend do
+    # CeVIO; sem ela as perguntas L/LL/R/RR-Phone_NG nunca disparam.
+    for i, u in enumerate(units):
+        if u.kind != "note":
+            continue
+        for j, p in enumerate(u.phones):
+            if p != "N":
+                continue
+            nxt = u.phones[j + 1] if j + 1 < len(u.phones) else None
+            if nxt is None and i + 1 < len(units) and units[i + 1].kind == "note" and units[i + 1].phones:
+                nxt = units[i + 1].phones[0]
+            if nxt in ("k", "ky", "g", "gy"):
+                u.phones[j] = "NG"
     # frases e compassos
     mlen = score.beat[0] * 4.0 / score.beat[1]
     ph = 0
@@ -244,10 +257,10 @@ class LabelGenerator:
         out = []
         for k, (ui, ph) in enumerate(flat):
             u = U[ui]
-            voiced = "v" if (ph not in VOICELESS) else "x"
+            cls = phone_class(ph)
             idx = sum(1 for kk in range(k) if flat[kk][0] == ui) + 1
             n = len(u.phones)
-            head = (f"{voiced}@{get(k-2)}^{get(k-1)}-{ph}+{get(k+1)}={get(k+2)}_00%00^00_00~00-{idx}!{n-idx+1}[{XX}${XX}]{XX}")
+            head = (f"{cls}@{get(k-2)}^{get(k-1)}-{ph}+{get(k+1)}={get(k+2)}_00%00^00_00~00-{idx}!{n-idx+1}[{XX}${XX}]{XX}")
             pu = U[ui - 1] if ui > 0 else None
             nu = U[ui + 1] if ui + 1 < len(U) else None
             a = self._syl(pu, "A"); b = self._syl(u, "B"); c = self._syl(nu, "C")

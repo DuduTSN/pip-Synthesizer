@@ -158,7 +158,7 @@ VOICELESS = {"k", "ky", "s", "sh", "t", "ty", "ch", "ts", "h", "hy", "f", "p", "
 VOWELS = set("aiueo")
 SILENCE = {"sil", "pau"}
 # fonemas que podem aparecer escritos literalmente na letra
-_PHONEMES = VOICELESS | VOWELS | {"N", "v", "w", "y", "z", "j", "b", "by", "d", "dy",
+_PHONEMES = VOICELESS | VOWELS | {"N", "NG", "v", "w", "y", "z", "j", "b", "by", "d", "dy",
                                   "g", "gy", "m", "my", "n", "ny", "p", "r", "ry"}
 
 

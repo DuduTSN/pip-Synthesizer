@@ -120,6 +120,12 @@ def cmd_check(a):
     if a.list:
         for n in never:
             print("  ", n)
+    if a.leaves:
+        from .transplant import leaf_coverage
+        print("\nfolhas alcançadas (as não alcançadas recebem média das vizinhas -> voz borrada):")
+        for name, (tc, tl, pct, per) in leaf_coverage(v, n_scores=a.songs, parts=("MGC", "BAP", "DUR", "LF0")).items():
+            print(f"   {name}: {tc}/{tl} ({pct:.1f}%)   por estado: " +
+                  " ".join(f"{x}/{y}" for x, y in per))
 
 
 def cmd_synth(a):
@@ -212,6 +218,33 @@ def cmd_features(a):
         print(os.path.basename(w), {k: v.shape for k, v in d.items()})
 
 
+def cmd_qc(a):
+    """Qualidade do dataset: erros que estragam a voz + relatório."""
+    from . import quality as Q
+    rows = Q.run(a.data, target_fs=a.fs, verbose=not a.quiet)
+    print("\n" + Q.summary(rows))
+    if a.report:
+        import csv
+        cols = ["file", "sr", "channels", "dur_s", "score_dur_s", "expect_s", "dur_delta_pct",
+                "peak_dbfs", "rms_dbfs", "crest_db", "clip_pct", "dc", "silence_pct",
+                "spread_db", "noise_dbfs", "notes", "rests", "phones", "tempo", "n_err", "n_warn"]
+        with open(a.report, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+            w.writeheader()
+            for r in rows:
+                w.writerow(r)
+        print("relatório ->", a.report)
+    bad = [r for r in rows if r["n_err"]]
+    if bad:
+        print(f"\n{len(bad)} ficheiro(s) com ERROS – corrija antes de treinar.")
+        if a.strict:
+            sys.exit(1)
+    elif a.fix:
+        out = a.out or os.path.join(a.data, "limpo")
+        done = Q.clean(a.data, out, target_fs=a.fs)
+        print(f"\n{len(done)} ficheiro(s) limpos (mono, {a.fs} Hz, sem DC) -> {out}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="tsdevkit", description="TSDevKit – ferramentas para voicebanks HTS (.tsvoice/.htsvoice)")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -219,7 +252,7 @@ def main(argv=None):
     p = sp.add_parser("info", help="resumo do modelo"); p.add_argument("voice"); p.set_defaults(f=cmd_info)
     p = sp.add_parser("dump", help="exporta PDFs/perguntas/árvores"); p.add_argument("voice"); p.add_argument("outdir"); p.set_defaults(f=cmd_dump)
     p = sp.add_parser("labels", help="partitura -> labels full-context"); p.add_argument("score"); p.add_argument("-o", "--output", default="out.lab"); p.set_defaults(f=cmd_labels)
-    p = sp.add_parser("check", help="testa cobertura das perguntas do modelo"); p.add_argument("voice"); p.add_argument("--songs", type=int, default=40); p.add_argument("--list", action="store_true"); p.set_defaults(f=cmd_check)
+    p = sp.add_parser("check", help="testa cobertura das perguntas do modelo"); p.add_argument("voice"); p.add_argument("--songs", type=int, default=40); p.add_argument("--list", action="store_true"); p.add_argument("--leaves", action="store_true", help="também mede a cobertura de folhas (limpeza no CeVIO)"); p.set_defaults(f=cmd_check)
     p = sp.add_parser("synth", help="voicebank + partitura -> wav"); p.add_argument("voice"); p.add_argument("score"); p.add_argument("-o", "--output", default="out.wav")
     p.add_argument("--transpose", type=float, default=0); p.add_argument("--vib", action="store_true", help="(experimental) usa stream VIB"); p.add_argument("--params"); p.set_defaults(f=cmd_synth)
     p = sp.add_parser("transplant", help="põe uma voz treinada (dudu/train/finetune) dentro de um .tsvoice do CeVIO")
@@ -228,6 +261,11 @@ def main(argv=None):
     p.add_argument("--scores", type=int, default=3000, help="nº de partituras aleatórias para mapear folhas"); p.add_argument("--consonants", type=float, default=0.7, help="0..1: nível das consoantes (1 = como o CeVIO)"); p.add_argument("--c0-offset", type=float, default=None, help="ganho manual (por omissão: automático)")
     p.set_defaults(f=cmd_transplant)
     p = sp.add_parser("features", help="extrai e mostra features de uma pasta"); p.add_argument("data"); p.add_argument("--fallback-analysis", action="store_true"); p.set_defaults(f=cmd_features)
+    p = sp.add_parser("qc", help="qualidade do dataset (clipping, DC, ruído, alinhamento com a partitura)")
+    p.add_argument("data"); p.add_argument("--fs", type=int, default=48000); p.add_argument("--report", default=None, help="escreve CSV com as métricas")
+    p.add_argument("--quiet", action="store_true"); p.add_argument("--strict", action="store_true", help="exit code 1 se houver erros")
+    p.add_argument("--fix", action="store_true", help="escreve versões limpas (mono, fs alvo, sem DC) em --out")
+    p.add_argument("-o", "--out", default=None, help="pasta de saída do --fix"); p.set_defaults(f=cmd_qc)
     p = sp.add_parser("train", help="treina voicebank do zero"); p.add_argument("data"); p.add_argument("-o", "--output", default="voice.htsvoice")
     p.add_argument("--name", default="TSDEVKIT voice"); p.add_argument("--mdl", type=float, default=1.0); p.add_argument("--fallback-analysis", action="store_true")
     p.add_argument("--align-iters", type=int, default=6, help="iterações de alinhamento (mais = fronteiras melhores, mais lento)")
