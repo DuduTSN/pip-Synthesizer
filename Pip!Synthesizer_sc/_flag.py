@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Que valores o 1.º carácter do label (categoria do fonema central) pode tomar?"""
 import sys
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
 from tsdevkit.cli import load_voice_any
 
 PATHS = [
-    r'C:\Users\35196\Desktop\pip_synth1\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice',
-    r'C:\Users\35196\Desktop\pip_synth1\vozes_cevio_testadas\dudu_m603_cevio.tsvoice',
+    r'C:\Users\35196\Desktop\ceviomodels\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice',
+    r'C:\Users\35196\Desktop\ceviomodels\vozes_cevio_testadas\dudu_m603_cevio.tsvoice',
 ]
 for p in PATHS:
     try:

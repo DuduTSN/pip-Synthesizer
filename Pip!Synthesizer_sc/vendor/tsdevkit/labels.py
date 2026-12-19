@@ -32,16 +32,21 @@ XX = "xx"
 
 
 def phone_class(ph: str) -> str:
-    """'v' vogal | 'c' consoante | 's' silêncio | 'p' pausa | 'b' break"""
+    """'v' vogal | 'c' consoante | 's' silêncio | 'p' pausa | 'b' break
+
+    `N` (ん) conta como 'v': nas árvores do CeVIO há folhas que exigem
+    `v@*` com centro `N` e `C-Phone_Boin` falso – só é possível se o motor
+    do CeVIO classificar o nasal mora como vogal.
+    """
     if ph == "sil":
         return "s"
     if ph == "pau":
         return "p"
     if ph == "br":
         return "b"
-    if ph in VOWELS:
+    if ph in VOWELS or ph == "N":
         return "v"
-    return "c"                      # consoantes, N e o fecho cl
+    return "c"                      # consoantes e o fecho cl
 
 
 @dataclass
@@ -208,18 +213,35 @@ class LabelGenerator:
             bw_ppct = 100 - fw_ppct
             prev_tie = "1" if u.cont else "0"
             next_tie = "1" if (nu is not None and nu.kind == "note" and nu.cont) else "0"
-            dyn = u.dynamic
+            # A escala de Dynamic do CeVIO é fff..pppp – não contém c/d: a marca
+            # de cresc./decresc. fica fora do campo Dynamic (vai para a cauda).
+            dyn = "n" if u.dynamic in ("c", "d") else u.dynamic
+            dec_pct, cres_n = XX, XX
+            if u.dynamic in ("c", "d"):
+                a = i
+                while a > 0 and self.units[a - 1].kind == "note" and self.units[a - 1].dynamic == u.dynamic:
+                    a -= 1
+                b = i
+                while b + 1 < len(self.units) and self.units[b + 1].kind == "note" and self.units[b + 1].dynamic == u.dynamic:
+                    b += 1
+                if u.dynamic == "d":
+                    # Bw-Pos-in_Decre_Percent: 100 no início da região, 0 no fim
+                    dec_pct = str(int(round(100 * (b - i) / (b - a)))) if b > a else "100"
+                else:
+                    cres_n = str(i - a + 1)          # Fw-Pos-in_Cres_Note (em notas)
         else:
             fw_mn = bw_mn = fw_m96 = bw_m96 = fw_msec = bw_msec = fw_mpct = bw_mpct = XX
             fw_pn = bw_pn = fw_p96 = bw_p96 = fw_psec = bw_psec = fw_ppct = bw_ppct = XX
             prev_tie = next_tie = "0"
             dyn = XX
+            dec_pct = cres_n = XX
         s = (f"/E:{ab}]{rel}^{key}={beat}~{tempo}!1@{ln_s}#{ln_96}+{XX}]"
              f"{fw_mn}${bw_mn}|{fw_msec}[{bw_msec}&{fw_m96}]{bw_m96}={fw_mpct}^{bw_mpct}~"
              f"{fw_pn}#{bw_pn}_{fw_psec};{bw_psec}${fw_p96}&{bw_p96}%{fw_ppct}[{bw_ppct}|"
              f"{prev_tie}]{next_tie}-{dyn}^"
              # cauda (ordem não comprovada): campos sem informação -> xx
-             f"{XX}={XX}!{XX}~{prev_delta}+{next_delta}!{XX}%{XX}#{XX}|{XX}|{XX}-{XX}&{XX}&{XX}+{XX}~{XX}~{XX}^")
+             f"{XX}={XX}!{dec_pct}~{prev_delta}+{next_delta}!{XX}%{XX}#{XX}|{XX}|{XX}-{XX}"
+             f"&{cres_n}&{XX}+{XX}~{XX}~{XX}^")
         return s
 
     def _DF(self, i: int, which: str) -> str:

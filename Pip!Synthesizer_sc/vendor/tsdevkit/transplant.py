@@ -62,24 +62,36 @@ def _header_info(hts: bytes):
 
 
 # ------------------------------------------------------------------ labels
-# Campo "option" do cabeçalho (2 dígitos hex entre '^' e '_'):
-#   00 = natural  |  08..0F = Option1..8  |  10..1F = ramo raiz das árvores CeVIO
-# O devkit gera sempre 00, pelo que as folhas do CeVIO condicionadas a estas
-# variantes nunca eram alcançadas (era a maior perda de cobertura: 32 folhas MGC
-# só em "C-Phone_Boin_or_N_with_both_OK_and_Option1").  A sonda passa a variá-lo.
-_COPT = re.compile(r"(_\d\d%\d\d\^)(\d\d)(_\d\d~\d\d-)")
+# Os 5 campos de código do cabeçalho: _{LLok}%{Lopt}^{Copt}_{Ropt}~{RRok}
+#   00 = natural | 01..07 = OK | 08..0F = Option1..8 | 10..1F = NG/root
+# O devkit gera sempre 00, pelo que as folhas do CeVIO condicionadas a estes
+# códigos ( *_Phone_Option1 / *_Phone_NG / *_Phone_OK ) nunca eram alcançadas.
+# A sonda passa a variá-los.
+_CODE5 = re.compile(r"(_)(\d\d)(%)(\d\d)(\^)(\d\d)(_)(\d\d)(~)(\d\d)(-)")
+_FIELDS = (1, 3, 5, 7, 9)                   # grupos (0-based) dos 5 campos
+
+
+def _code(rnd):
+    r = rnd.random()
+    if r < 0.60:
+        return None                          # mantém 00 (natural)
+    if r < 0.75:
+        return f"{rnd.randrange(1, 0x08):02X}"        # 01..07  -> OK
+    if r < 0.90:
+        return f"{rnd.randrange(0x08, 0x10):02X}"     # 08..0F  -> Option1..8
+    return f"{rnd.randrange(0x10, 0x20):02X}"         # 10..1F  -> NG/root
 
 
 def vary_copt(lab: str, rnd) -> str:
-    """Introduz, por vezes, um código de opção no campo Copt do cabeçalho."""
-    r = rnd.random()
-    if r < 0.07:
-        v = f"{rnd.randrange(0x10, 0x20):02X}"        # 10..1F  -> root_question_*_0
-    elif r < 0.37:
-        v = f"{rnd.randrange(0x08, 0x10):02X}"        # 08..0F  -> Option1..8
-    else:
-        return lab
-    return _COPT.sub(lambda m: m.group(1) + v + m.group(3), lab, count=1)
+    """Introduz, por vezes, códigos de opção/NG nos campos do cabeçalho."""
+    def sub(m):
+        g = list(m.groups())
+        for k in _FIELDS:
+            c = _code(rnd)
+            if c is not None and g[k] == "00":
+                g[k] = c
+        return "".join(g)
+    return _CODE5.sub(sub, lab, count=1)
 
 
 # kana com拗音 (きゃ, しょ, てぃ, ふぁ…) – dão os fonemas ky/gy/ny/py/hy/ry/ty/dy/by/my/f/w
@@ -92,8 +104,12 @@ PLAIN = [k for k in S.KANA if k not in "をゐゑっ" and len(k) == 1]
 TEMPOS = [40, 55, 66, 72, 80, 90, 100, 112, 120, 132, 150, 168, 180, 200, 240]
 BEATS = [(4, 4), (3, 4), (2, 4), (6, 8), (5, 8), (12, 8), (2, 2), (4, 8)]
 DYNAMICS = ["n", "n", "c", "d", "ff", "f", "mf", "mp", "p", "pp", "ppp"]
-# 1/24 e 1/12 de semínima cobrem todas as posições de compasso (96 por redonda)
-LENGTHS = [1 / 24, 1 / 12, 0.125, 1 / 6, 0.25, 0.5, 1, 1.5, 2, 3, 4]
+# Frações de redonda (inclui trios e colcheias finas).  Combinadas com um
+# tempo aleatório em 40..300 batem em todos os limiares de C-Note_Len_Sec<=N
+# (1 cs a 1 cs) – com a grelha antiga havia intervalos impossíveis p. ex.
+# 123..126 cs, que deixavam folhas do CeVIO permanentemente inalcançáveis.
+LENGTHS = [1 / 48, 1 / 32, 1 / 24, 1 / 16, 1 / 12, 1 / 10, 1 / 8, 1 / 6, 1 / 5,
+           1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4, 1, 4 / 3, 3 / 2, 2, 3, 4]
 
 
 def random_labels(n_scores=3000, seed=7):
@@ -105,7 +121,7 @@ def random_labels(n_scores=3000, seed=7):
     rnd = random.Random(seed)
     labs = []
     for _ in range(n_scores):
-        sc = S.Score(rnd.choice(TEMPOS), rnd.choice(BEATS), rnd.randrange(12))
+        sc = S.Score(rnd.randrange(40, 301), rnd.choice(BEATS), rnd.randrange(12))
         if rnd.random() < 0.25:                     # começa por pausa -> sil+pau
             sc.notes.append(S.Note(None, rnd.choice([0.5, 1]), "R"))
         p = rnd.randrange(36, 96)

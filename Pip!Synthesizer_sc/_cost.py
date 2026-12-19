@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Custo de cada pergunta nunca-verdadeira: nº de folhas que exigem o ramo 'sim' dela."""
 import sys, re, collections
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc')
 from _cov import gen_new, all_leaves, BASE
 from tsdevkit.cli import load_voice_any
 from tsdevkit import transplant as T

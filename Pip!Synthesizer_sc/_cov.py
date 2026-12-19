@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Compara cobertura de folhas do CeVIO: gerador atual vs gerador melhorado."""
 import sys, random, time, collections
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
 from tsdevkit import transplant as T, htsvoice as H, score as S, labels as L
 from tsdevkit.cli import load_voice_any
 
-BASE = r'C:\Users\35196\Desktop\pip_synth1\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice'
+BASE = r'C:\Users\35196\Desktop\ceviomodels\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice'
 
 # ------------------------------------------------------------------ gerador atual (cópia)
 def gen_old(n_scores=3000, seed=7):

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Perguntas nunca verdadeiras com o novo `transplant.random_labels`."""
 import sys, re, collections
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc')
 from _cov import BASE
 from tsdevkit.cli import load_voice_any
 from tsdevkit import htsvoice as H

@@ -2,8 +2,8 @@
 """Diagnóstico exato das folhas inalcançáveis: que condição do caminho as bloqueia."""
 import sys, re, collections
 import numpy as np
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc')
 from _cov import all_leaves, BASE
 from tsdevkit.cli import load_voice_any
 from tsdevkit import transplant as T

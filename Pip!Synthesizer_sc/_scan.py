@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Procura em TODOS os voicebanks perguntas sobre o 1.º carácter do label."""
 import sys, glob, os, re, collections
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
 from tsdevkit.cli import load_voice_any
 
-files = glob.glob(r'C:\Users\35196\Desktop\pip_synth1\**\*.tsvoice', recursive=True) + \
-        glob.glob(r'C:\Users\35196\Desktop\pip_synth1\**\*.htsvoice', recursive=True)
+files = glob.glob(r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\**\*.tsvoice', recursive=True) + \
+        glob.glob(r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\**\*.htsvoice', recursive=True)
 seen = collections.Counter()
 for p in sorted(set(files)):
     try:

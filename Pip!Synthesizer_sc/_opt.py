@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Explora as perguntas do CeVIO que testam os campos do cabeçalho (OK/Option)."""
 import sys, re, collections
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
 from tsdevkit.cli import load_voice_any
 
-v, _ = load_voice_any(r'C:\Users\35196\Desktop\pip_synth1\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice')
+v, _ = load_voice_any(r'C:\Users\35196\Desktop\ceviomodels\vozes_cevio_testadas\dudu_A_timbre_MGC.tsvoice')
 qs = {}
 qs.update(v.duration_qs.qs)
 for s in v.streams.values():

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Por estado: pergunta raiz, tamanho do subárvore 'sim' e cobertura pelos geradores."""
 import sys
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1\vendor')
-sys.path.insert(0, r'C:\Users\35196\Desktop\pip_synth1')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc\vendor')
+sys.path.insert(0, r'C:\Users\35196\Documents\GitHub\Pip!Synthesizer_sc')
 from _cov import gen_old, gen_new, all_leaves, BASE
 from tsdevkit.cli import load_voice_any
 from tsdevkit import transplant as T
