@@ -274,20 +274,170 @@ def find_model_dir(path: str) -> str | None:
     return None
 
 
+def _bank_path(root: str, value: str | None, base: str | None = None) -> str | None:
+    """Resolve um caminho relativo do enuconfig sem permitir sair da pasta do banco."""
+    if not value:
+        return None
+    root = os.path.realpath(root)
+    base = os.path.realpath(base or root)
+    path = os.path.realpath(os.path.join(base, str(value).replace("\\", os.sep)))
+    try:
+        if os.path.commonpath((root, path)) != root:
+            return None
+    except ValueError:
+        return None
+    return path
+
+
+def _enunu_layout(root: str) -> dict:
+    """Lê os caminhos de um banco ENUNU nativo (checkpoints separados por modelo)."""
+    config_path = os.path.join(root, "enuconfig.yaml")
+    try:
+        import yaml
+    except ImportError as e:
+        raise RuntimeError("Falta PyYAML para ler o enuconfig.yaml deste banco ENUNU.") from e
+    try:
+        with open(config_path, encoding="utf-8-sig") as f:
+            config = yaml.safe_load(f)
+    except (OSError, yaml.YAMLError) as e:
+        raise RuntimeError(f"Não consegui ler o enuconfig.yaml: {e}") from e
+    if not isinstance(config, dict):
+        raise RuntimeError("O enuconfig.yaml não contém uma configuração válida.")
+
+    model_root = _bank_path(root, config.get("model_dir"))
+    stats_root = _bank_path(root, config.get("stats_dir"))
+    question = _bank_path(root, config.get("question_path"))
+    if not model_root or not stats_root or not question:
+        raise RuntimeError("O enuconfig.yaml precisa indicar model_dir, stats_dir e question_path dentro do banco.")
+
+    models = {}
+    for kind in ("timelag", "duration", "acoustic"):
+        options = config.get(kind) or {}
+        if not isinstance(options, dict):
+            raise RuntimeError(f"A secção «{kind}» do enuconfig.yaml é inválida.")
+        model_dir = os.path.join(model_root, kind)
+        checkpoint = _bank_path(root, options.get("checkpoint", "latest.pth"), model_dir)
+        scaler_in = os.path.join(stats_root, f"in_{kind}_scaler.joblib")
+        scaler_out = os.path.join(stats_root, f"out_{kind}_scaler.joblib")
+        models[kind] = {
+            "config": os.path.join(model_dir, "model.yaml"),
+            "checkpoint": checkpoint,
+            "scaler_in": scaler_in,
+            "scaler_out": scaler_out,
+        }
+    return {"config": config, "model_root": model_root, "question": question, "models": models}
+
+
+def _is_enunu_bank(path: str) -> bool:
+    return os.path.isdir(path) and os.path.isfile(os.path.join(path, "enuconfig.yaml"))
+
+
 def is_nnsvs(path: str) -> bool:
-    return os.path.isdir(path) and find_model_dir(path) is not None
+    return os.path.isdir(path) and (find_model_dir(path) is not None or _is_enunu_bank(path))
+
+
+def _link_or_copy(src: str, dst: str) -> None:
+    try:
+        os.link(src, dst)
+    except OSError:
+        import shutil
+        shutil.copy2(src, dst)
+
+
+def _prepare_enunu_model(root: str, layout: dict, out_dir: str) -> list[str]:
+    """Adapta o formato ENUNU ao diretório de inferência esperado por nnsvs.SPSVS."""
+    import joblib
+    import yaml
+
+    config = layout["config"]
+    sources = [os.path.join(root, "enuconfig.yaml"), layout["question"]]
+    os.makedirs(out_dir, exist_ok=True)
+    _link_or_copy(layout["question"], os.path.join(out_dir, "qst.hed"))
+
+    converted_models = {}
+    for kind, files in layout["models"].items():
+        for label, src in files.items():
+            if not src or not os.path.isfile(src):
+                raise RuntimeError(f"Banco ENUNU incompleto: não encontrei {label} de {kind}: {src or '(caminho inválido)'}")
+            sources.append(src)
+        with open(files["config"], encoding="utf-8-sig") as f:
+            model_config = yaml.safe_load(f)
+        if not isinstance(model_config, dict) or not isinstance(model_config.get("netG"), dict):
+            raise RuntimeError(f"Configuração de modelo ENUNU inválida: {files['config']}")
+        converted_models[kind] = model_config
+        _link_or_copy(files["checkpoint"], os.path.join(out_dir, f"{kind}_model.pth"))
+
+        try:
+            scaler_in = joblib.load(files["scaler_in"])
+            scaler_out = joblib.load(files["scaler_out"])
+        except Exception as e:
+            raise RuntimeError(f"Não consegui ler os scalers de {kind} do banco ENUNU: {e}") from e
+        if not all(hasattr(scaler_in, attr) for attr in ("min_", "scale_")):
+            raise RuntimeError(f"Scaler de entrada de {kind} não é compatível com NNSVS.")
+        if not all(hasattr(scaler_out, attr) for attr in ("mean_", "var_", "scale_")):
+            raise RuntimeError(f"Scaler de saída de {kind} não é compatível com NNSVS.")
+        for suffix, value in (("min", scaler_in.min_), ("scale", scaler_in.scale_)):
+            np.save(os.path.join(out_dir, f"in_{kind}_scaler_{suffix}.npy"), np.asarray(value))
+        for suffix, value in (("mean", scaler_out.mean_), ("var", scaler_out.var_),
+                              ("scale", scaler_out.scale_)):
+            np.save(os.path.join(out_dir, f"out_{kind}_scaler_{suffix}.npy"), np.asarray(value))
+
+    acoustic_options = config.get("acoustic") or {}
+    converted_models["acoustic"].update({
+        "subphone_features": acoustic_options.get("subphone_features", "coarse_coding"),
+        "relative_f0": bool(acoustic_options.get("relative_f0", False)),
+        "force_clip_input_features": True,
+    })
+    for kind, model_config in converted_models.items():
+        with open(os.path.join(out_dir, f"{kind}_model.yaml"), "w", encoding="utf-8") as f:
+            yaml.safe_dump(model_config, f, sort_keys=False, allow_unicode=True)
+
+    global_config = {
+        "feature_type": config.get("feature_type", "world"),
+        "sample_rate": int(config.get("sample_rate", 48000)),
+        "frame_period": float(config.get("frame_period", 5)),
+        "log_f0_conditioning": bool(config.get("log_f0_conditioning", True)),
+        "timelag": {
+            "allowed_range": (config.get("timelag") or {}).get("allowed_range", [-20, 19]),
+            "allowed_range_rest": (config.get("timelag") or {}).get("allowed_range_rest", [-40, 39]),
+            "force_clip_input_features": True,
+        },
+        "duration": {"force_clip_input_features": True},
+        "acoustic": {
+            "relative_f0": bool(acoustic_options.get("relative_f0", False)),
+        },
+    }
+    with open(os.path.join(out_dir, "config.yaml"), "w", encoding="utf-8") as f:
+        yaml.safe_dump(global_config, f, sort_keys=False, allow_unicode=True)
+    return sources
 
 
 def read_meta(root: str) -> dict:
-    meta = {"name": os.path.basename(root.rstrip("/\\")), "author": "", "description": ""}
+    meta = {"name": "", "author": "", "description": ""}
+    yaml_path = os.path.join(root, "character.yaml")
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            with open(yaml_path, encoding="utf-8-sig") as f:
+                data = yaml.safe_load(f)
+            if isinstance(data, dict):
+                for key in meta:
+                    if data.get(key):
+                        meta[key] = str(data[key])
+        except (OSError, yaml.YAMLError):
+            pass
     cp = os.path.join(root, "character.txt")
     if os.path.isfile(cp):
         from core.voicebank import decode_text, parse_config
         with open(cp, "rb") as f:
             m, _ = parse_config(decode_text(f.read()))
         for k in ("name", "author", "description"):
-            if m.get(k):
+            if m.get(k) and not meta[k]:
                 meta[k] = m[k]
+    meta["name"] = meta["name"] or os.path.basename(root.rstrip("/\\"))
     return meta
 
 
@@ -303,7 +453,7 @@ def _find_table(root: str, model_dir: str) -> str | None:
                         t = (yaml.safe_load(f) or {}).get("table_path")
                     if t:
                         for b in (d, root, model_dir):
-                            c = os.path.normpath(os.path.join(b, t))
+                            c = _bank_path(root, t, b)
                             if os.path.isfile(c):
                                 return c
                 except Exception:
@@ -387,11 +537,28 @@ class NNSVSBank:
 
     def __init__(self, root: str):
         self.root = root
-        self.model_dir = find_model_dir(root)
+        self._adapter_tmp = None
+        self._source_files: list[str] = []
+        if _is_enunu_bank(root):
+            layout = _enunu_layout(root)
+            self._adapter_tmp = tempfile.TemporaryDirectory(prefix="pip_enunu_")
+            try:
+                self._source_files = _prepare_enunu_model(root, layout, self._adapter_tmp.name)
+            except Exception:
+                self._adapter_tmp.cleanup()
+                self._adapter_tmp = None
+                raise
+            self.model_dir = self._adapter_tmp.name
+        else:
+            self.model_dir = find_model_dir(root)
         if not self.model_dir:
             raise RuntimeError("Pasta NNSVS inválida (falta qst.hed / timelag_model.pth).")
         self.table = _find_table(root, self.model_dir)
         self.timing_editor = _timing_editor_path(root)
+        if self._source_files and self.table:
+            self._source_files.append(self.table)
+        if self._source_files and self.timing_editor:
+            self._source_files.append(self.timing_editor)
         self.meta = read_meta(root)
         self._svs: dict[int, object] = {}
         self._locks: dict[int, threading.Lock] = {}
@@ -402,6 +569,15 @@ class NNSVSBank:
     image = None   # o retrato vem da pasta (library.image); o main_window pede este atributo
 
     def signature(self) -> str:
+        if self._source_files:
+            h = hashlib.blake2b(digest_size=12)
+            for path in sorted(set(self._source_files)):
+                try:
+                    st = os.stat(path)
+                    h.update(f"{path}|{st.st_mtime_ns}|{st.st_size}".encode("utf-8"))
+                except OSError:
+                    h.update(f"{path}|missing".encode("utf-8"))
+            return f"{os.path.abspath(self.root)}|{h.hexdigest()}"
         st = os.stat(os.path.join(self.model_dir, "vocoder_model.pth")) if os.path.isfile(
             os.path.join(self.model_dir, "vocoder_model.pth")) else None
         try:

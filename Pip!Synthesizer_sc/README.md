@@ -147,6 +147,12 @@ aceites (`keycheck`); o comprador escreve o código em *Suplementos → Introduz
 e o programa passa a deixar ativar. A pasta de origem tem de ter o `extconfig.txt` (a ferramenta
 cria um modelo). Três exemplos já vêm em `ext\` no repositório (`EXEMPLOS.txt`).
 
+## NNSVS / ENUNU
+Cantores ENUNU também podem ser importados diretamente pela pasta original, sem converter os modelos:
+o programa lê o `enuconfig.yaml`, os checkpoints (`latest.pth`) e os scalers do banco, e prepara um
+adaptador temporário para o NNSVS. Não precisa de `oto.ini` nem de WAVs; as letras usam a tabela
+indicada em `table_path`. O suporte opcional é instalado pelo `iniciar.bat`.
+
 ## DiffSinger (experimental)
 Importe uma pasta DiffSinger no formato do OpenUtau (com `dsconfig.yaml`, `phonemes.txt/json`, `acoustic.onnx`; opcional `dsdict.yaml`) em *Cantores → Importar pasta*. O programa reconhece-a como «DiffSinger (ONNX)» e, nas faixas com esse cantor, ignora o phonemizer/resampler UTAU: letras → fonemas (phonemizer **japonês**: dsdict, hiragana/katakana/romaji, ん, っ, ー = prolongar, R = pausa) → durações → f0 (nota + portamento + vibrato + curva de pitch desenhada) → modelo acústico → vocoder NSF-HiFiGAN (ONNX).
 O vocoder tem de ter o **mesmo nome** que o voicebank pede em `dsconfig.yaml` (`vocoder:`); cada voicebank só soa bem com o vocoder com que foi treinado (use `tools/diagnose_diffsinger.py` para ver qual está a ser usado). Só na falta dele se recorre a `nsf_hifigan`. O vocoder é procurado em `<voicebank>/dsvocoder/<nome>`, `<voicebank>/<nome>`, na pasta ao lado, ou em `~/.pip_synth/vocoders/<nome>` (precisa de `vocoder.yaml` ou `config.json` com sample_rate/hop_size). Requer `onnxruntime` e `pyyaml` (`pip install -r requirements.txt`; para GPU use `onnxruntime-directml`). Opções no projeto (`engine`): `ds_steps` (20) e `ds_speedup` (10).
