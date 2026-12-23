@@ -812,22 +812,8 @@ class MainWindow(QMainWindow):
         t = self.project.tracks[self.editor.current] if self.project.tracks else None
         if t is not None and getattr(t, "track_type", "song") == "talk":
             start_sec = 0.0
-            streaming = False
         else:
             start_sec = self.editor.roll.start_beat * 60.0 / self.project.tempo
-            any_solo = any(track.solo for track in self.project.tracks)
-            audible_talk = any(
-                getattr(track, "track_type", "song") == "talk"
-                and self._track_has_content(track)
-                and not track.mute
-                and (track.solo or not any_solo)
-                for track in self.project.tracks
-            )
-            streaming = not audible_talk
-
-        if streaming:
-            self._render_stream(from_sec=start_sec)
-            return
 
         def start(audio):
             a = audio[int(start_sec * SR):]
