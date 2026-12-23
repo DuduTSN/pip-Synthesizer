@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import copy
 
 import numpy as np
 
@@ -205,6 +206,54 @@ def render_project(project, banks, progress=None, from_sec=0.0, cancel=None):
     if progress:
         progress(n * 1000, n * 1000)
     return out, missing, skipped
+
+
+def render_project_chunks(project, banks, progress=None, from_sec=0.0, chunk_size=20,
+                          chunk_callback=None, cancel=None):
+    """Renderiza o projeto em lotes de notas para o playback começar enquanto o resto é calculado."""
+    spb = 60.0 / float(project.tempo)
+    any_solo = any(t.solo for t in project.tracks)
+    chunks_by_track = []
+    max_chunks = 1
+
+    for track in project.tracks:
+        if getattr(track, "track_type", "song") != "song" or not track.notes:
+            chunks_by_track.append([])
+            continue
+        if track.mute or (any_solo and not track.solo):
+            chunks_by_track.append([])
+            continue
+        notes = sorted(
+            (n for n in track.notes if n.end * spb >= from_sec),
+            key=lambda n: n.start,
+        )
+        chunks = [notes[i:i + max(1, int(chunk_size))] for i in range(0, len(notes), max(1, int(chunk_size)))]
+        chunks_by_track.append(chunks)
+        max_chunks = max(max_chunks, len(chunks))
+
+    missing, skipped = set(), set()
+    for index in range(max_chunks):
+        if cancel is not None and cancel.is_set():
+            break
+        snap = copy.deepcopy(project)
+        starts = []
+        for track, chunks in zip(snap.tracks, chunks_by_track):
+            chunk = chunks[index] if index < len(chunks) else []
+            track.notes = chunk
+            if chunk:
+                starts.append(min(n.start for n in chunk) * spb)
+        if not starts:
+            continue
+
+        audio, miss, skip = render_project(snap, banks, cancel=cancel)
+        missing |= set(miss) if not isinstance(miss, set) else miss
+        skipped.update(skip)
+        if chunk_callback is not None and len(audio):
+            chunk_callback((audio, min(starts)))
+        if progress:
+            progress(index + 1, max_chunks)
+
+    return np.zeros((SR // 2, 2), dtype=np.float32), missing, sorted(skipped)
 
 
 def prerender_project(project, banks, progress=None, cancel=None, first_sec=0.0,

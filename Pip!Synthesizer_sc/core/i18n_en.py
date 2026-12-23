@@ -722,6 +722,7 @@ EN = {
     "Esta faixa não tem notas.": "This track has no notes.",
     "Converter todas as faixas deste projeto de VCV para CV? O phonemizer será mudado para CV.": "Convert all tracks in this project from VCV to CV? The phonemizer will be changed to CV.",
     "Projeto convertido para CV. {n} alteração(ões).": "Project converted to CV. {n} change(s).",
+    "● A renderizar próximos lotes…": "● Rendering next batches…",
     "Pitch automático": "Auto pitch",
     "Esta faixa não tem notas.": "This track has no notes.",
     "Analisar as notas e escrever as expressões de pitch da faixa:": "Analyze the notes and write the track's pitch expressions:",

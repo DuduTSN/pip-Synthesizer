@@ -704,6 +704,79 @@ class MainWindow(QMainWindow):
             w.start()
         self._ensure_banks(paths, go)
 
+    def _render_stream(self, from_sec: float = 0.0):
+        """Renderiza em lotes de 20 notas e começa a tocar assim que o primeiro lote fica pronto."""
+        if self.project is None:
+            return
+        proj = self.project
+        any_solo = any(t.solo for t in proj.tracks)
+        audible = [t for t in proj.tracks
+                   if self._track_has_content(t) and not t.mute
+                   and (t.solo or not any_solo)]
+        if not audible:
+            return
+        paths = sorted({t.singer_path for t in audible if t.singer_path})
+        if not paths:
+            QMessageBox.information(self, tr("Sem cantor"),
+                                    tr("Atribua um cantor a uma faixa (duplo-clique na faixa → Cantor)."))
+            return
+
+        def go():
+            self.bg.cancel()
+            snapshot = copy.deepcopy(proj)
+            banks = {p: self.banks[p] for p in paths if p in self.banks}
+            w = Worker(lambda progress=None, chunk_callback=None:
+                       engine.render_project_chunks(snapshot, banks, progress, from_sec, 20,
+                                                    chunk_callback))
+            w.enable_chunks()
+            self._workers.append(w)
+            self._stream_cursor = max(0.0, from_sec)
+            self._stream_started = False
+
+            def on_chunk(value):
+                audio, start_sec = value
+                if len(audio) == 0:
+                    return
+                start_sec = max(0.0, float(start_sec))
+                gap = max(0.0, start_sec - self._stream_cursor)
+                if gap:
+                    audio = np.vstack((np.zeros((int(round(gap * SR)), 2), dtype=np.float32),
+                                       audio))
+                if not self._stream_started:
+                    err = self.player.play_streaming(audio, SR, self._stream_cursor)
+                    if err:
+                        w.stop()
+                        QMessageBox.warning(self, tr("Sem saída de áudio"), err)
+                        return
+                    self._stream_started = True
+                    self.bg_label.setText(tr("● A renderizar próximos lotes…"))
+                else:
+                    self.player.append_stream(audio, SR)
+                duration = len(audio) / SR
+                self._stream_cursor = max(self._stream_cursor, start_sec) + duration - gap
+
+            w.chunk.connect(on_chunk)
+
+            def done(_res):
+                self._workers.remove(w)
+                self.player.finish_stream()
+                self.bg_label.clear()
+                self.statusBar().clearMessage()
+                self.bg.schedule()
+
+            def fail(msg):
+                self._workers.remove(w)
+                self.player.finish_stream()
+                self.bg_label.clear()
+                self.statusBar().clearMessage()
+                QMessageBox.critical(self, tr("Erro na síntese"), msg)
+
+            w.done.connect(done)
+            w.failed.connect(fail)
+            w.start()
+
+        self._ensure_banks(paths, go)
+
     def toggle_play(self):
         if self.stack.currentWidget() is not self.editor:
             return
@@ -714,8 +787,14 @@ class MainWindow(QMainWindow):
         t = self.project.tracks[self.editor.current] if self.project.tracks else None
         if t is not None and getattr(t, "track_type", "song") == "talk":
             start_sec = 0.0
+            streaming = False
         else:
             start_sec = self.editor.roll.start_beat * 60.0 / self.project.tempo
+            streaming = True
+
+        if streaming:
+            self._render_stream(from_sec=start_sec)
+            return
 
         def start(audio):
             a = audio[int(start_sec * SR):]

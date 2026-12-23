@@ -18,6 +18,9 @@ def releases() -> list[tuple[str, list[tuple[str, str]]]]:
     """[(versão, [(título, descrição), …]), …] — a mais recente primeiro."""
     return [
         ("1.02", [
+            (tr("Reprodução por lotes"),
+             tr("Ao reproduzir canto, o programa renderiza 20 notas de cada vez e começa o áudio assim que "
+                "o primeiro lote fica pronto.")),
             (tr("Linhas de pitch"),
              tr("O botão «Linhas de pitch» desenha a curva de afinação da faixa por cima das notas "
                 "(só aparece quando está ligado).")),
