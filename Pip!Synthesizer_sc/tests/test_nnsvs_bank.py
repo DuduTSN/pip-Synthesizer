@@ -83,6 +83,19 @@ class EnunuBankTests(unittest.TestCase):
         self.assertTrue(bank.table.endswith("kana.table"))
         self.assertTrue(os.path.isfile(os.path.join(self.root, "models", "acoustic", "latest.pth")))
 
+    def test_legacy_layout_takes_precedence_over_enuconfig(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("qst.hed", "timelag_model.pth"):
+                with open(os.path.join(root, name), "wb") as f:
+                    f.write(b"")
+            with open(os.path.join(root, "enuconfig.yaml"), "w", encoding="utf-8") as f:
+                yaml.safe_dump({"sample_rate": 48000}, f)
+
+            self.assertTrue(is_nnsvs(root))
+            bank = NNSVSBank(root)
+            self.assertEqual(bank.model_dir, root)
+            self.assertIsNone(bank._adapter_tmp)
+
 
 if __name__ == "__main__":
     unittest.main()

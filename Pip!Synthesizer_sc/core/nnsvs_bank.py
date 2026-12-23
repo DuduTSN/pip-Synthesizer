@@ -539,7 +539,10 @@ class NNSVSBank:
         self.root = root
         self._adapter_tmp = None
         self._source_files: list[str] = []
-        if _is_enunu_bank(root):
+        legacy_model_dir = find_model_dir(root)
+        if legacy_model_dir:
+            self.model_dir = legacy_model_dir
+        elif _is_enunu_bank(root):
             layout = _enunu_layout(root)
             self._adapter_tmp = tempfile.TemporaryDirectory(prefix="pip_enunu_")
             try:
@@ -550,7 +553,7 @@ class NNSVSBank:
                 raise
             self.model_dir = self._adapter_tmp.name
         else:
-            self.model_dir = find_model_dir(root)
+            self.model_dir = None
         if not self.model_dir:
             raise RuntimeError("Pasta NNSVS inválida (falta qst.hed / timelag_model.pth).")
         self.table = _find_table(root, self.model_dir)

@@ -148,10 +148,11 @@ e o programa passa a deixar ativar. A pasta de origem tem de ter o `extconfig.tx
 cria um modelo). Três exemplos já vêm em `ext\` no repositório (`EXEMPLOS.txt`).
 
 ## NNSVS / ENUNU
-Cantores ENUNU também podem ser importados diretamente pela pasta original, sem converter os modelos:
-o programa lê o `enuconfig.yaml`, os checkpoints (`latest.pth`) e os scalers do banco, e prepara um
-adaptador temporário para o NNSVS. Não precisa de `oto.ini` nem de WAVs; as letras usam a tabela
-indicada em `table_path`. O suporte opcional é instalado pelo `iniciar.bat`.
+São aceites os dois formatos: pastas NNSVS já preparadas para inferência (`qst.hed` e
+`timelag_model.pth`) e bancos ENUNU originais. Nestes últimos, o programa lê o `enuconfig.yaml`,
+os checkpoints (`latest.pth`) e os scalers do banco, e prepara um adaptador temporário para o NNSVS.
+Não precisa de `oto.ini` nem de WAVs; as letras usam a tabela indicada em `table_path`. O suporte
+opcional é instalado pelo `iniciar.bat`.
 
 ## DiffSinger (experimental)
 Importe uma pasta DiffSinger no formato do OpenUtau (com `dsconfig.yaml`, `phonemes.txt/json`, `acoustic.onnx`; opcional `dsdict.yaml`) em *Cantores → Importar pasta*. O programa reconhece-a como «DiffSinger (ONNX)» e, nas faixas com esse cantor, ignora o phonemizer/resampler UTAU: letras → fonemas (phonemizer **japonês**: dsdict, hiragana/katakana/romaji, ん, っ, ー = prolongar, R = pausa) → durações → f0 (nota + portamento + vibrato + curva de pitch desenhada) → modelo acústico → vocoder NSF-HiFiGAN (ONNX).
