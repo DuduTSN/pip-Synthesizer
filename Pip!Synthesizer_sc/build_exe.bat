@@ -46,6 +46,15 @@ if not exist "dist\pip_synth\vendor" mkdir "dist\pip_synth\vendor"
 xcopy /E /I /Y "vendor\tsvoice_devkit" "dist\pip_synth\vendor\tsvoice_devkit\" >nul
 xcopy /E /I /Y "vendor\tsdevkit" "dist\pip_synth\vendor\tsdevkit\" >nul
 xcopy /E /I /Y "vendor\voices" "dist\pip_synth\vendor\voices\" >nul
+if exist "voices\*.chrvoice" (
+    if not exist "dist\pip_synth\voices" mkdir "dist\pip_synth\voices"
+    copy /Y "voices\*.chrvoice" "dist\pip_synth\voices\" >nul
+    if errorlevel 1 (
+        echo [ERRO] Nao consegui copiar os voicebanks .chrvoice incluidos.
+        pause
+        exit /b 1
+    )
+)
 if not exist "dist\pip_synth\tools" mkdir "dist\pip_synth\tools"
 if exist "tools\install_hts_engine.bat" copy /Y "tools\install_hts_engine.bat" "dist\pip_synth\tools\" >nul
 if exist "bin\hts_engine.exe" (

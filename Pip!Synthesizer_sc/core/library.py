@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import sys
 
 from . import crypto
 from .diffsinger import DiffSingerBank, is_diffsinger, read_meta as ds_meta
@@ -19,6 +20,17 @@ LIB_FILE = os.path.join(DATA_DIR, "library.json")
 OLD_LIB_FILE = os.path.join(os.path.expanduser("~"), ".chrvoice_studio", "library.json")
 PORTRAITS_FILE = os.path.join(DATA_DIR, "portraits.json")  # {cantor: imagem escolhida pelo utilizador}
 PORTRAIT_CACHE = os.path.join(DATA_DIR, "portraits")      # imagens de personagem extraídas de .chrvoice
+
+
+def bundled_voice_paths() -> list[str]:
+    """Voicebanks .chrvoice incluídos ao lado do programa (ou na pasta do projeto)."""
+    base = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else \
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = os.path.join(base, "voices")
+    if not os.path.isdir(root):
+        return []
+    return [os.path.join(root, name) for name in sorted(os.listdir(root), key=str.casefold)
+            if name.lower().endswith(".chrvoice") and os.path.isfile(os.path.join(root, name))]
 
 
 def is_chrvoice(path: str) -> bool:
@@ -43,6 +55,12 @@ class Library:
                 self.paths = [p for p in json.load(f) if os.path.exists(p)]
         except (OSError, ValueError):
             self.paths = []
+        known = {os.path.normcase(os.path.abspath(path)) for path in self.paths}
+        for path in bundled_voice_paths():
+            key = os.path.normcase(os.path.abspath(path))
+            if key not in known:
+                self.paths.append(path)
+                known.add(key)
         try:
             with open(PORTRAITS_FILE, "r", encoding="utf-8") as f:
                 self.portraits = {k: v for k, v in json.load(f).items() if isinstance(v, str)}

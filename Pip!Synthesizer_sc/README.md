@@ -93,6 +93,9 @@ Codificações aceites: UTF-8, Shift-JIS, CP1252.
 Pasta → zip → AES-256-GCM (chave via scrypt). Cabeçalho (nome/autor/descrição) em claro mas
 autenticado; o conteúdo é desencriptado só em memória (não há opção de desencriptar para uma pasta). Com palavra-passe é seguro; sem ela é
 usada uma chave embutida (apenas ofuscação).
+Os ficheiros `.chrvoice` colocados na pasta `voices/` do projeto aparecem automaticamente em
+*Cantores*. O `build_exe.bat` copia esses ficheiros para `voices/` ao lado do executável; não copia
+os outros ficheiros dessa pasta.
 
 ## .chrproject
 JSON com `tempo`, `beats_per_bar`, `singer_name`, `singer_path` e `notes`
