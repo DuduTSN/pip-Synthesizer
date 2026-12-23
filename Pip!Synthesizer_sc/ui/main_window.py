@@ -725,9 +725,9 @@ class MainWindow(QMainWindow):
             self.bg.cancel()
             snapshot = copy.deepcopy(proj)
             banks = {p: self.banks[p] for p in paths if p in self.banks}
-            w = Worker(lambda progress=None, chunk_callback=None:
+            w = Worker(lambda progress=None, chunk_callback=None, cancel=None:
                        engine.render_project_chunks(snapshot, banks, progress, from_sec, 20,
-                                                    chunk_callback))
+                                                    chunk_callback, cancel))
             w.enable_chunks()
             self._workers.append(w)
             self._stream_worker = w
