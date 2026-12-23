@@ -5,8 +5,9 @@ from math import gcd
 
 import numpy as np
 from PySide6.QtCore import QBuffer, QByteArray, QElapsedTimer, QIODevice, QObject, QTimer, Signal
-from PySide6.QtMultimedia import QAudioFormat, QAudioSink, QMediaDevices
+from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSink, QMediaDevices
 from scipy.signal import resample_poly
+from threading import Lock
 
 from core.i18n import tr
 
@@ -17,33 +18,42 @@ class _StreamingAudioDevice(QIODevice):
         super().__init__(parent)
         self._data = bytearray()
         self._done = False
+        self._lock = Lock()
 
     def append(self, raw: bytes):
-        if raw:
+        if not raw:
+            return
+        with self._lock:
             self._data.extend(raw)
+        self.readyRead.emit()
 
     def finish(self):
-        self._done = True
+        with self._lock:
+            self._done = True
 
     def isSequential(self):
         return True
 
     def bytesAvailable(self):
-        return len(self._data)
+        with self._lock:
+            return len(self._data) + super().bytesAvailable()
 
     def size(self):
-        return len(self._data)
+        with self._lock:
+            return len(self._data)
 
     def readData(self, max_size):
-        if not self._data:
-            return b""
-        count = min(max(1, int(max_size)), len(self._data))
-        data = bytes(self._data[:count])
-        del self._data[:count]
-        return data
+        with self._lock:
+            if not self._data:
+                return b""
+            count = min(max(1, int(max_size)), len(self._data))
+            data = bytes(self._data[:count])
+            del self._data[:count]
+            return data
 
     def atEnd(self):
-        return self._done and not self._data
+        with self._lock:
+            return self._done and not self._data
 
 
 class Player(QObject):
@@ -123,6 +133,8 @@ class Player(QObject):
         if isinstance(raw, bytes):
             self._stream.append(raw)
         self._dur += len(audio) / sr
+        if self._sink and self._sink.state() != QAudio.State.ActiveState:
+            self._sink.start(self._stream)
 
     def finish_stream(self):
         self._stream_done = True

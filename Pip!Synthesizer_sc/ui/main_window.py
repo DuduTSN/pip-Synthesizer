@@ -730,13 +730,19 @@ class MainWindow(QMainWindow):
                                                     chunk_callback))
             w.enable_chunks()
             self._workers.append(w)
+            self._stream_worker = w
             self._stream_cursor = max(0.0, from_sec)
             self._stream_started = False
+            self._stream_audio_seen = False
 
             def on_chunk(value):
+                if self._stream_worker is not w or w.cancel_event.is_set():
+                    return
                 audio, start_sec = value
                 if len(audio) == 0:
                     return
+                if float(np.abs(audio).max()) >= 1e-4:
+                    self._stream_audio_seen = True
                 start_sec = max(0.0, float(start_sec))
                 gap = max(0.0, start_sec - self._stream_cursor)
                 if gap:
@@ -757,15 +763,33 @@ class MainWindow(QMainWindow):
 
             w.chunk.connect(on_chunk)
 
-            def done(_res):
+            def done(res):
                 self._workers.remove(w)
+                if self._stream_worker is not w:
+                    return
+                self._stream_worker = None
                 self.player.finish_stream()
                 self.bg_label.clear()
                 self.statusBar().clearMessage()
                 self.bg.schedule()
+                _audio, missing, skipped = res
+                msgs = []
+                if skipped:
+                    msgs.append(tr("Sem cantor") + ": " + ", ".join(skipped))
+                if missing:
+                    msgs.append(tr("Sem alias no voicebank") + ": " + ", ".join(sorted(missing)[:10]))
+                if not self._stream_audio_seen and not skipped:
+                    QMessageBox.warning(self, tr("Áudio vazio"),
+                                        tr("A síntese devolveu silêncio. Verifique se as letras/frases "
+                                           "existem como alias no voicebank (aba Cantores)."))
+                if msgs:
+                    self.statusBar().showMessage(" • ".join(msgs), 9000)
 
             def fail(msg):
                 self._workers.remove(w)
+                if self._stream_worker is not w:
+                    return
+                self._stream_worker = None
                 self.player.finish_stream()
                 self.bg_label.clear()
                 self.statusBar().clearMessage()
@@ -780,7 +804,8 @@ class MainWindow(QMainWindow):
     def toggle_play(self):
         if self.stack.currentWidget() is not self.editor:
             return
-        self.stop() if self.player.playing else self.play()
+        worker = getattr(self, "_stream_worker", None)
+        self.stop() if self.player.playing or (worker and worker.isRunning()) else self.play()
 
     def play(self):
         self.stop()
@@ -790,7 +815,15 @@ class MainWindow(QMainWindow):
             streaming = False
         else:
             start_sec = self.editor.roll.start_beat * 60.0 / self.project.tempo
-            streaming = True
+            any_solo = any(track.solo for track in self.project.tracks)
+            audible_talk = any(
+                getattr(track, "track_type", "song") == "talk"
+                and self._track_has_content(track)
+                and not track.mute
+                and (track.solo or not any_solo)
+                for track in self.project.tracks
+            )
+            streaming = not audible_talk
 
         if streaming:
             self._render_stream(from_sec=start_sec)
@@ -813,6 +846,10 @@ class MainWindow(QMainWindow):
         self._render(start, from_sec=start_sec)   # não renderiza o que fica antes do ponto de play
 
     def stop(self):
+        worker = getattr(self, "_stream_worker", None)
+        if worker and worker.isRunning():
+            self._stream_worker = None
+            worker.cancel()
         if self.player.stop():
             self.editor.set_position(None)
 

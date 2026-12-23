@@ -213,45 +213,65 @@ def render_project_chunks(project, banks, progress=None, from_sec=0.0, chunk_siz
     """Renderiza o projeto em lotes de notas para o playback começar enquanto o resto é calculado."""
     spb = 60.0 / float(project.tempo)
     any_solo = any(t.solo for t in project.tracks)
-    chunks_by_track = []
-    max_chunks = 1
+    active = []
+    for track_index, track in enumerate(project.tracks):
+        if (getattr(track, "track_type", "song") != "song" or track.mute
+                or (any_solo and not track.solo)):
+            continue
+        active.extend((note.start, track_index, note) for note in track.notes
+                      if note.end * spb >= from_sec)
+    active.sort(key=lambda item: (item[0], item[1]))
+    if not active:
+        return np.zeros((SR // 2, 2), dtype=np.float32), set(), []
 
-    for track in project.tracks:
-        if getattr(track, "track_type", "song") != "song" or not track.notes:
-            chunks_by_track.append([])
-            continue
-        if track.mute or (any_solo and not track.solo):
-            chunks_by_track.append([])
-            continue
-        notes = sorted(
-            (n for n in track.notes if n.end * spb >= from_sec),
-            key=lambda n: n.start,
-        )
-        chunks = [notes[i:i + max(1, int(chunk_size))] for i in range(0, len(notes), max(1, int(chunk_size)))]
-        chunks_by_track.append(chunks)
-        max_chunks = max(max_chunks, len(chunks))
+    size = max(1, int(chunk_size))
+    batches = []
+    pos = 0
+    while pos < len(active):
+        batch = active[pos:pos + size]
+        pos += len(batch)
+        end = max(item[2].end for item in batch)
+        while pos < len(active) and active[pos][0] < end - 1e-9:
+            batch.append(active[pos])
+            end = max(end, active[pos][2].end)
+            pos += 1
+        batches.append(batch)
 
     missing, skipped = set(), set()
-    for index in range(max_chunks):
+    for index, batch in enumerate(batches):
         if cancel is not None and cancel.is_set():
             break
         snap = copy.deepcopy(project)
-        starts = []
-        for track, chunks in zip(snap.tracks, chunks_by_track):
-            chunk = chunks[index] if index < len(chunks) else []
-            track.notes = chunk
-            if chunk:
-                starts.append(min(n.start for n in chunk) * spb)
-        if not starts:
-            continue
+        chunk_notes = []
+        for track in snap.tracks:
+            track.notes = []
+        for _start, track_index, note in batch:
+            snap.tracks[track_index].notes.append(note)
+            chunk_notes.append(note)
+
+        anchor = min(n.start for n in chunk_notes)
+        if index == 0:
+            anchor = max(anchor, float(from_sec) / spb)
+        chunk_end = max(n.end for n in chunk_notes)
+        anchor_sec = anchor * spb
+        for track in snap.tracks:
+            for note in track.notes:
+                note.start -= anchor
+            track.pitch = [[beat - anchor, cents] for beat, cents in track.pitch]
+            if getattr(track, "track_type", "song") == "talk":
+                track.phrases = []
 
         audio, miss, skip = render_project(snap, banks, cancel=cancel)
         missing |= set(miss) if not isinstance(miss, set) else miss
         skipped.update(skip)
         if chunk_callback is not None and len(audio):
-            chunk_callback((audio, min(starts)))
+            duration = (chunk_end - anchor) * spb
+            if index == len(batches) - 1:
+                duration += 0.5
+            audio = audio[:max(1, int(round(duration * SR)))]
+            chunk_callback((audio, anchor_sec))
         if progress:
-            progress(index + 1, max_chunks)
+            progress(index + 1, len(batches))
 
     return np.zeros((SR // 2, 2), dtype=np.float32), missing, sorted(skipped)
 

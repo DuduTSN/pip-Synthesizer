@@ -5,6 +5,7 @@ import numpy as np
 
 from core.engine import render_project_chunks
 from core.project import Note, Project, Track
+from core.synth import SR
 
 
 class StreamRenderTests(unittest.TestCase):
@@ -14,18 +15,28 @@ class StreamRenderTests(unittest.TestCase):
             Note(i * 0.5, 0.5, 60, "a") for i in range(45)
         ])]
         chunks = []
+        local_starts = []
+        chunk_starts = []
 
         def fake_render(project_arg, banks, progress=None, from_sec=0.0, cancel=None):
-            count = len(project_arg.tracks[0].notes)
-            return np.zeros((count * 100, 2), dtype=np.float32), set(), []
+            notes = project_arg.tracks[0].notes
+            local_starts.append(notes[0].start)
+            return np.zeros((int((max(n.end for n in notes) * 0.5 + 1) * SR), 2),
+                            dtype=np.float32), set(), []
+
+        def capture(value):
+            chunks.append(value)
+            chunk_starts.append(value[1])
 
         with patch("core.engine.render_project", side_effect=fake_render):
             result = render_project_chunks(
-                project, {}, chunk_size=20, chunk_callback=lambda value: chunks.append(value)
+                project, {}, chunk_size=20, chunk_callback=capture
             )
 
         self.assertEqual(len(chunks), 3)
-        self.assertEqual([len(chunk[0]) for chunk in chunks], [2000, 2000, 500])
+        self.assertEqual([len(chunk[0]) for chunk in chunks], [5 * SR, 5 * SR, int(1.75 * SR)])
+        self.assertEqual(chunk_starts, [0.0, 5.0, 10.0])
+        self.assertEqual(local_starts, [0, 0, 0])
         self.assertEqual(result[1], set())
 
 
