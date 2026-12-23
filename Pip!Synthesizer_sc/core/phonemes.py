@@ -24,6 +24,53 @@ def parse_dict(text: str) -> dict[str, str]:
     return out
 
 
+def cv_from_vcv(text: str) -> str:
+    """Remove o prefixo de ligação VCV («- ka» / «a ka») e devolve o símbolo CV («ka»)."""
+    value = " ".join((text or "").strip().split())
+    if not value:
+        return value
+    parts = value.split()
+    if len(parts) >= 2:
+        first = parts[0].lower()
+        if first == "-" or (len(first) == 1 and first in "aiueo"):
+            return " ".join(parts[1:])
+    return value
+
+
+def convert_vcv_project_to_cv(project) -> int:
+    """Converte letras/fonemas VCV num projeto para CV e muda o phonemizer do projeto."""
+    project.engine = dict(project.engine or {})
+    project.engine["phonemizer"] = "cv"
+    changed = 0
+
+    for track in getattr(project, "tracks", []):
+        for note in getattr(track, "notes", []):
+            lyric = cv_from_vcv(str(getattr(note, "lyric", "") or ""))
+            if lyric != getattr(note, "lyric", ""):
+                note.lyric = lyric
+                changed += 1
+            phonemes = cv_from_vcv(str(getattr(note, "phonemes", "") or ""))
+            if phonemes != getattr(note, "phonemes", ""):
+                note.phonemes = phonemes
+                changed += 1
+
+    lines = []
+    for raw in str((project.engine or {}).get("user_dict", "") or "").splitlines():
+        text = raw.split("#", 1)[0].strip()
+        if "=" not in text:
+            if raw.strip():
+                lines.append(raw)
+            continue
+        key, value = text.split("=", 1)
+        converted = cv_from_vcv(value)
+        if converted != " ".join(value.strip().split()):
+            changed += 1
+        comment = raw[len(raw.split("#", 1)[0]):] if "#" in raw else ""
+        lines.append(f"{key.strip()} = {converted}{comment}")
+    project.engine["user_dict"] = "\n".join(lines)
+    return changed
+
+
 def effective(notes, opts: dict) -> list:
     """Cópias das notas com os fonemas do dicionário do utilizador onde a nota não tem os seus."""
     d = parse_dict(opts.get("user_dict", ""))

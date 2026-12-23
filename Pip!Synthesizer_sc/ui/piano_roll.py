@@ -123,15 +123,26 @@ class PianoRoll(QAbstractScrollArea):
             self.viewport().update()
 
     def _push_undo(self):
-        self._undo.append([(copy.deepcopy(t.notes), copy.deepcopy(t.pitch)) for t in self.project.tracks])
+        self._undo.append([
+            (copy.deepcopy(t.notes), copy.deepcopy(t.pitch), copy.deepcopy(self.project.engine))
+            for t in self.project.tracks
+        ])
         del self._undo[:-100]
 
     def undo(self):
         if self._undo:
             snap = self._undo.pop()
             if len(snap) == len(self.project.tracks):
-                for t, (ns, pt) in zip(self.project.tracks, snap):
+                engine = None
+                for i, (t, state) in enumerate(zip(self.project.tracks, snap)):
+                    if len(state) == 3:
+                        ns, pt, engine = state
+                    else:
+                        ns, pt = state
+                        engine = None
                     t.notes, t.pitch = ns, pt
+                if engine is not None:
+                    self.project.engine = engine
             self.sel, self.selected = [], None
             self._update_bars()
             self.viewport().update()
@@ -153,7 +164,10 @@ class PianoRoll(QAbstractScrollArea):
 
     def _begin_edit(self):
         """Guarda o estado atual; só entra no «desfazer» se a edição mudar mesmo alguma coisa."""
-        self._pending = [(copy.deepcopy(t.notes), copy.deepcopy(t.pitch)) for t in self.project.tracks]
+        self._pending = [
+            (copy.deepcopy(t.notes), copy.deepcopy(t.pitch), copy.deepcopy(self.project.engine))
+            for t in self.project.tracks
+        ]
         self._edited = False
 
     def _commit_edit(self):

@@ -52,10 +52,9 @@ faixa), F2 (propriedades da faixa), Ctrl+L (inserir letra), Ctrl+E (motor), Ctrl
 - **Linhas de pitch**: botão no topo (ao lado de *Timing dos fonemas*) que desenha a curva de afinação da
   faixa **por cima das notas** — só aparece quando o botão está ligado; a barra por baixo do piano roll
   continua a servir para desenhar à mão.
-- **Pitch automático**: botão no topo que analisa as notas e escreve as expressões de pitch de uma vez, em
-  quatro estilos — *Normal* (só vibrato no fim das notas longas), *Cool* (vibrato e vocal fry à entrada),
-  *Solid* (tom reto e firme) e *Sweet* (idol fofa: a curva começa e acaba no topo de cada nota).
-  Substitui a curva da faixa e desfaz-se com Ctrl+Z.
+- **Converter VCV para CV**: botão no topo que muda o phonemizer do projeto inteiro para CV e remove os
+  prefixos VCV das letras, fonemas à mão e dicionário (`- ka` / `a ka` passam a `ka`). Pode ser desfeito
+  com Ctrl+Z.
 - Ctrl/Shift+clique soma ou tira notas da seleção; arrastar move o grupo todo (início e altura);
   arrastar a ponta direita estica todas. Esc limpa a seleção; Delete ou botão direito apaga.
 - Ctrl+A seleciona tudo, Ctrl+C / Ctrl+X / Ctrl+V copiam, cortam e colam (também no menu *Editar*, e entre faixas).
