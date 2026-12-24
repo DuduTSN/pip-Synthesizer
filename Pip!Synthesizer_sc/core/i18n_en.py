@@ -237,6 +237,9 @@ EN = {
     # ---------------------------------------------------------------- menu principal (home)
     "Início": "Home",
     "ÁREA DE TRABALHO": "WORKSPACE",
+    "TRABALHO": "WORK",
+    "CONTEÚDO": "CONTENT",
+    "SISTEMA": "SYSTEM",
     "Começar uma nova música": "Start a new song",
     "Cria um projeto vazio e escolhe o cantor e o motor no editor.": "Create an empty project, then choose the singer and engine in the editor.",
     "Retomar": "Resume",
