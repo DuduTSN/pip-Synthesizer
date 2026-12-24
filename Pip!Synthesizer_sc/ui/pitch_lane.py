@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from core import pitchcurve as pc
 from core.i18n import tr
 from ui import theme
-from ui.metrics import LEFT_W as KEY_W
+from ui.metrics import PIANO_KEY_W as KEY_W
 
 RANGE = 300.0   # cêntimos visíveis acima/abaixo do centro (±3 semitons)
 

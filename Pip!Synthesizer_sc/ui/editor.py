@@ -69,9 +69,9 @@ class EditorPage(QWidget):
         self.split.addWidget(self.talk_editor)
         self.split.setSizes([190, 420, 70, 110, 0])
         self.split.setStretchFactor(1, 1)
-        # ferramentas do piano roll, na barra de topo: pincel, borracha e selecionar
-        tools = self.transport.tools_lay
+        # ferramentas do piano roll: pincel, borracha e selecionar
         self.tool_buttons = {}
+        self.roll_tool_buttons = []
         for tool, icon, label, tip in (("brush", "brush", "Pincel", "Pincel (B): criar e esticar notas"),
                                        ("erase", "eraser", "Borracha", "Borracha (E): clique ou arraste para apagar notas"),
                                        ("select", "cursor", "Selecionar", "Selecionar (V): clicar ou arrastar uma área")):
@@ -81,10 +81,10 @@ class EditorPage(QWidget):
             b.setAutoExclusive(True)
             b.setToolTip(tr(tip))
             b.setAccessibleName(tr(label))
-            b.setIconSize(QSize(22, 22))
-            icons.bind(b, icon, on="#ffffff", size=22)
+            b.setIconSize(QSize(18, 18))
+            icons.bind(b, icon, on="#ffffff", size=18)
             b.clicked.connect(lambda _=False, t=tool: self.roll.set_tool(t))
-            tools.addWidget(b)
+            self.roll_tool_buttons.append(b)
             self.tool_buttons[tool] = b
         self.tool_buttons[self.roll.tool].setChecked(True)
         self.roll.toolChanged.connect(lambda t: self.tool_buttons[t].setChecked(True))
@@ -117,6 +117,7 @@ class EditorPage(QWidget):
                          "Ctrl/Shift+clique: somar à seleção • ↑/↓: sobe/desce (Shift = oitava) • "
                          "duplo-clique: letra • botão direito: apagar • Ctrl+roda: zoom • "
                          "clique na régua: ponto de início"))
+        hint.setWordWrap(True)
         hint.setStyleSheet("color:#8a90b0; font-size:9pt;")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 10, 10, 6)
@@ -152,6 +153,13 @@ class EditorPage(QWidget):
         roll_tools = QHBoxLayout(self.roll_toolbar)
         roll_tools.setContentsMargins(10, 6, 10, 6)
         roll_tools.setSpacing(6)
+        for b in self.roll_tool_buttons:
+            roll_tools.addWidget(b)
+        tool_divider = QFrame()
+        tool_divider.setFrameShape(QFrame.VLine)
+        tool_divider.setObjectName("rollDivider")
+        tool_divider.setFixedWidth(1)
+        roll_tools.addWidget(tool_divider)
         roll_label = QLabel(tr("PIANO ROLL"))
         roll_label.setObjectName("rollToolbarLabel")
         roll_tools.addWidget(roll_label)

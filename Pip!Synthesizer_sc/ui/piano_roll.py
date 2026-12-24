@@ -5,7 +5,7 @@ import copy
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QLinearGradient, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen
 from PySide6.QtGui import QPolygonF, QShortcut
 from PySide6.QtWidgets import (QAbstractScrollArea, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame,
                                QInputDialog, QLabel, QLineEdit)
@@ -14,7 +14,7 @@ from core import pitchcurve as pcurve
 from core.i18n import tr
 from core.project import Note, Project
 from ui import theme
-from ui.metrics import LEFT_W as KEY_W, RULER_H
+from ui.metrics import PIANO_KEY_W as KEY_W, RULER_H
 
 ROW_H = 16
 PITCH_MIN, PITCH_MAX = 24, 108  # C1 .. C8
@@ -345,7 +345,7 @@ class PianoRoll(QAbstractScrollArea):
                 continue
             pc = pitch % 12
             p.fillRect(QRectF(KEY_W, y, w - KEY_W, ROW_H), th.row_color(pc, pc in BLACK))
-            grid.setAlpha(90 if pc == 0 else 26)
+            grid.setAlpha(72 if pc == 0 else 20)
             p.setPen(grid)
             p.drawLine(KEY_W, int(y), w, int(y))
 
@@ -358,7 +358,7 @@ class PianoRoll(QAbstractScrollArea):
             x = self.x_of(b)
             whole = abs(b - round(b)) < 1e-6
             bar = whole and int(round(b)) % bpb == 0
-            grid.setAlpha(120 if bar else 60 if whole else 24)
+            grid.setAlpha(88 if bar else 42 if whole else 18)
             p.setPen(grid)
             p.drawLine(int(x), RULER_H, int(x), h)
             b += step
@@ -387,22 +387,16 @@ class PianoRoll(QAbstractScrollArea):
             r = self._rect(n)
             if r.right() < KEY_W or r.left() > w or r.bottom() < RULER_H or r.top() > h:
                 continue
-            body = r.adjusted(0, 1, -1, -1)
+            body = r.adjusted(0, 2, -1, -2)
             sel = self.is_sel(n)
-            g = QLinearGradient(body.topLeft(), body.bottomLeft())
-            g.setColorAt(0, base.lighter(150 if sel else 125))
-            g.setColorAt(1, base.darker(115))
-            p.setPen(QPen(QColor("#ffffff") if sel else base.darker(190), 2 if sel else 1))
-            p.setBrush(g)
-            p.drawRoundedRect(body, 4, 4)
-            if r.width() > 24:
-                tw = min(body.width() - 6, fm.horizontalAdvance(n.lyric) + 10)
-                tag = QRectF(body.left() + 3, body.top() + 2, tw, body.height() - 4)
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(255, 255, 255, 235))
-                p.drawRoundedRect(tag, 3, 3)
-                p.setPen(QColor("#222233"))
-                p.drawText(tag, Qt.AlignCenter, n.lyric)
+            fill = base.lighter(110) if sel else base
+            p.setPen(QPen(QColor("#fff4d6") if sel else base.darker(145), 1 if sel else 0.8))
+            p.setBrush(fill)
+            p.drawRoundedRect(body, 2, 2)
+            if r.width() > 18:
+                p.setPen(QColor("#242424") if fill.lightness() > 145 else QColor("#ffffff"))
+                p.drawText(body.adjusted(3, 0, -3, 0), Qt.AlignVCenter | Qt.AlignLeft, fm.elidedText(
+                    n.lyric, Qt.ElideRight, max(0, int(body.width() - 6))))
 
         if self._marquee is not None:  # retângulo de seleção
             acc = QColor(th.accent)
@@ -464,8 +458,8 @@ class PianoRoll(QAbstractScrollArea):
         p.fillRect(0, 0, KEY_W, RULER_H, QColor(th.panel2))
         p.setPen(QColor(th.accent))
         p.setFont(f)
-        p.drawText(QRectF(8, 0, KEY_W - 8, RULER_H), Qt.AlignVCenter | Qt.AlignLeft,
-                   self.track.name)
+        p.drawText(QRectF(5, 0, KEY_W - 9, RULER_H), Qt.AlignVCenter | Qt.AlignLeft,
+                   fm.elidedText(self.track.name, Qt.ElideRight, KEY_W - 9))
 
     # ------------------------------------------------------------ rato
     def mousePressEvent(self, e):

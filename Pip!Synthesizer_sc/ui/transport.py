@@ -190,8 +190,6 @@ class TransportBar(QFrame):
         self.engine_lbl, self.version_lbl = QLabel(), QLabel()
         el.addWidget(self.engine_lbl)
         el.addWidget(self.version_lbl)
-        self.tools_lay = QHBoxLayout()          # o editor põe aqui as ferramentas (pincel, borracha, selecionar…)
-        self.tools_lay.setSpacing(6)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(8)
@@ -201,7 +199,6 @@ class TransportBar(QFrame):
         lay.addWidget(lcd)
         lay.addWidget(self.engine_box)
         lay.addSpacing(10)
-        lay.addLayout(self.tools_lay)
         lay.addStretch(1)
 
     # ---- API

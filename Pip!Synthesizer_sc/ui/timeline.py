@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QFrame, QLabel, QMenu, QPushButton, QSlider, QToo
 
 from core.i18n import tr
 from ui import icons, theme
-from ui.metrics import LEFT_W, RULER_H, TRACK_H
+from ui.metrics import LEFT_W, PIANO_KEY_W, RULER_H, TRACK_H
 
 
 class TrackRow(QFrame):
@@ -156,7 +156,7 @@ class Arrangement(QWidget):
         self.update()
 
     def X(self, beat: float) -> float:
-        return self.roll.x_of(beat) - LEFT_W
+        return self.roll.x_of(beat) - PIANO_KEY_W
 
     def parts(self, track):
         gap = self.project.beats_per_bar
@@ -256,9 +256,9 @@ class Ruler(QWidget):
         p.setPen(QColor(th.dim))
         bpb = self.roll.project.beats_per_bar
         spb = 60.0 / self.roll.project.tempo
-        bar = max(0, int(self.roll.beat_of(LEFT_W) // bpb))
-        while self.roll.x_of(bar * bpb) < w:
-            x = int(self.roll.x_of(bar * bpb))
+        bar = max(0, int(self.roll.beat_of(PIANO_KEY_W) // bpb))
+        while self.roll.x_of(bar * bpb) - PIANO_KEY_W + LEFT_W < w:
+            x = int(self.roll.x_of(bar * bpb) - PIANO_KEY_W + LEFT_W)
             if x >= LEFT_W - 1:
                 sec = bar * bpb * spb
                 p.drawLine(x, 5, x, self.height())
@@ -267,7 +267,7 @@ class Ruler(QWidget):
         for beat, color in ((self.roll.start_beat, "#4cd964"), (self.roll.playhead, th.playhead)):
             if beat is None:
                 continue
-            x = self.roll.x_of(beat)
+            x = self.roll.x_of(beat) - PIANO_KEY_W + LEFT_W
             if x >= LEFT_W:
                 p.setRenderHint(QPainter.Antialiasing)
                 p.setPen(QPen(QColor(color), 2))
@@ -278,7 +278,8 @@ class Ruler(QWidget):
     def _set(self, e):
         x = e.position().x()
         if x >= LEFT_W:
-            self.roll.set_start_beat(self.roll._snap(self.roll.beat_of(x)))
+            piano_x = x - LEFT_W + PIANO_KEY_W
+            self.roll.set_start_beat(self.roll._snap(self.roll.beat_of(piano_x)))
 
     def mousePressEvent(self, e):
         self._set(e)

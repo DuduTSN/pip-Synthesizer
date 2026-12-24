@@ -44,7 +44,7 @@ THEMES = [
     Theme("noite", "Estúdio", True, "#17191d", "#23262c", "#2d3037", "#f4f1e8", "#aaa99f",
           "#df6a43", "#e0b84d", "#3b3d44", "#111216", "#d1c78e", "#1c1f24", "#f0eddf",
           "#32343a", "#f7f4eb", "#25282e", ("#3a3f48", "#df6a43", "#e0b84d"),
-          0.38, 0.31),
+          0.18, 0.25),
     # Verde: o mesmo desenho em verde
     Theme("verde", "Verde", True, "#0f1a15", "#162620", "#20372c", "#e8f6ee", "#8fb09f", "#2fcf7a",
           "#b6e24a", "#2d4b3c", "#07110c", "#b9f25c", "#12211b", "#e4f3ea", "#1a2d24", "#ffffff",
@@ -134,39 +134,35 @@ QPushButton#nav { text-align: left; padding: 10px 14px; border: none; border-rad
 QPushButton#nav:hover { background: $panel2; }
 QPushButton#nav:checked { background: $accent;
   color: white; font-weight: 600; }
-QFrame#homeHero { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-  stop:0 $panel2, stop:0.72 $panel, stop:1 $accent); border: 1px solid $border; border-radius: 18px; }
-QFrame#homePanel { background: $panel; border: 1px solid $border; border-radius: 14px; }
 QFrame#homeDivider { background: $border; max-height: 1px; }
-QLabel#homeEyebrow { color: $accent; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }
-QLabel#homeTitle { color: $text; font-family: "Sitka", "Georgia", "Cambria", serif; font-size: 24pt; font-weight: 700; }
-QLabel#homeHeroTitle { color: $text; font-family: "Sitka", "Georgia", "Cambria", serif; font-size: 19pt; font-weight: 700; }
+QLabel#homeTitle { color: $text; font-size: 23pt; font-weight: 600; }
+QLabel#homeRecentTitle { color: $text; font-size: 12pt; font-weight: 600; }
 QLabel#homeMuted { color: $dim; }
-QLabel#homeSection { color: $dim; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }
 QPushButton#homePrimary { background: $accent; color: white; border: none; border-radius: 9px;
   padding: 11px 18px; font-size: 11pt; font-weight: 700; }
 QPushButton#homePrimary:hover { background: $accent2; border: none; }
-QPushButton#homeSecondary { background: transparent; color: $text; border: 1px solid $border;
-  border-radius: 9px; padding: 10px 16px; }
+QPushButton#homeSecondary { background: $panel2; color: $text; border: 1px solid $border;
+  border-radius: 5px; padding: 8px 12px; }
 QPushButton#homeSecondary:hover { border-color: $accent; color: $accent; }
 QPushButton#compactTool { background: transparent; color: $text; border: 1px solid $border;
   border-radius: 8px; padding: 5px 9px; font-size: 9pt; }
 QPushButton#compactTool:hover { border-color: $accent; color: $accent; }
 QPushButton#compactTool:checked { background: $accent; color: white; border-color: $accent; }
-QFrame#rollToolbar { background: $panel; border: 1px solid $border; border-radius: 10px; }
+QFrame#rollToolbar { background: $panel; border: 1px solid $border; border-radius: 4px; }
+QFrame#rollDivider { background: $border; }
 QLabel#rollToolbarLabel { color: $dim; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }
 QPushButton#homeText { background: transparent; border: none; color: $accent; padding: 4px 2px; }
 QPushButton#homeText:hover { border: none; color: $accent2; }
 QListWidget#recentList { background: transparent; border: none; border-radius: 0; padding: 0; }
-QListWidget#recentList::item { background: $panel; border: 1px solid $border; border-radius: 10px;
-  padding: 10px 12px; margin: 0 0 8px 0; }
-QListWidget#recentList::item:hover { border-color: $accent; background: $panel2; }
-QListWidget#recentList::item:selected { background: $panel2; color: $text; border: 1px solid $accent; }
+QListWidget#recentList::item { background: transparent; border: none; border-bottom: 1px solid $border;
+  border-radius: 0; padding: 11px 8px; margin: 0; }
+QListWidget#recentList::item:hover { background: $panel; color: $text; }
+QListWidget#recentList::item:selected { background: $panel2; color: $text; border-bottom: 1px solid $accent; }
 QPushButton#tbtn { min-width: 42px; max-width: 42px; min-height: 42px; max-height: 42px;
   border-radius: 21px; font-size: 15pt; padding: 0; }
 QPushButton#tbtn:hover { background: $accent; color: white; }
-QPushButton#toolbtn { min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; padding: 0;
-  border-radius: 10px; }
+QPushButton#toolbtn { min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; padding: 0;
+  border-radius: 5px; }
 QPushButton#toolbtn:checked { background: $accent; border-color: $accent; }
 QFrame#enginebox { background: $lcd_bg; border: 1px solid $border; border-radius: 10px; }
 #enginebox QLabel { color: $text; background: transparent; font-size: 9pt; }

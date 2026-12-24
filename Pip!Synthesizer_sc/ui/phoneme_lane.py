@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QWidget
 from core.i18n import tr
 from core.phonemes import CONS_DUR, split_note
 from ui import theme
-from ui.metrics import LEFT_W as KEY_W
+from ui.metrics import PIANO_KEY_W as KEY_W
 
 BOX_H = 30
 GRIP = 6          # tolerância (px) para agarrar a ponta da consonante

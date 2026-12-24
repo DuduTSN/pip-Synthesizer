@@ -236,6 +236,9 @@ EN = {
 
     # ---------------------------------------------------------------- menu principal (home)
     "Início": "Home",
+    "Abre um projeto recente ou cria um novo.": "Open a recent project or start a new one.",
+    "Recentes": "Recent",
+    "Ainda não há projetos recentes.": "No recent projects yet.",
     "ÁREA DE TRABALHO": "WORKSPACE",
     "TRABALHO": "WORK",
     "CONTEÚDO": "CONTENT",
@@ -284,7 +287,6 @@ EN = {
     "Sílabas separadas por espaço (uma por nota da faixa, por ordem):":
         "Syllables separated by spaces (one per note in the track, in order):",
     "Motor de síntese (phonemizer / resampler)": "Synthesis engine (phonemizer / resampler)",
-    "Cantor padrão: {name}": "Default singer: {name}",
     "Cantor não encontrado": "Singer not found",
     "Não encontro:\n{path}": "Cannot find:\n{path}",
     "Palavra-passe": "Password",
@@ -751,7 +753,6 @@ EN = {
     "Projeto convertido para CV. {n} alteração(ões).": "Project converted to CV. {n} change(s).",
     "● A renderizar próximos lotes…": "● Rendering next batches…",
     "Pitch automático": "Auto pitch",
-    "Esta faixa não tem notas.": "This track has no notes.",
     "Analisar as notas e escrever as expressões de pitch da faixa:": "Analyze the notes and write the track's pitch expressions:",
     "Expressões de pitch geradas: {style}.": "Pitch expressions generated: {style}.",
     "Mostrar as linhas de pitch da faixa por cima das notas": "Show the track's pitch lines on top of the notes",
