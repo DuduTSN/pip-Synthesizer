@@ -43,7 +43,7 @@ THEMES = [
     # Estúdio (predefinido): grafite quente, laranja de marcador e dourado discreto.
     Theme("noite", "Estúdio", True, "#17191d", "#23262c", "#2d3037", "#f4f1e8", "#aaa99f",
           "#df6a43", "#e0b84d", "#3b3d44", "#111216", "#d1c78e", "#1c1f24", "#f0eddf",
-          "#32343a", "#f7f4eb", "#25282e", "#ffffff", ("#3a3f48", "#df6a43", "#e0b84d"),
+          "#32343a", "#f7f4eb", "#25282e", ("#3a3f48", "#df6a43", "#e0b84d"),
           0.38, 0.31),
     # Verde: o mesmo desenho em verde
     Theme("verde", "Verde", True, "#0f1a15", "#162620", "#20372c", "#e8f6ee", "#8fb09f", "#2fcf7a",
