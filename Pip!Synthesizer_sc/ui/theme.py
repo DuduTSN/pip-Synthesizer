@@ -148,6 +148,12 @@ QPushButton#homePrimary:hover { background: $accent2; border: none; }
 QPushButton#homeSecondary { background: transparent; color: $text; border: 1px solid $border;
   border-radius: 9px; padding: 10px 16px; }
 QPushButton#homeSecondary:hover { border-color: $accent; color: $accent; }
+QPushButton#compactTool { background: transparent; color: $text; border: 1px solid $border;
+  border-radius: 8px; padding: 5px 9px; font-size: 9pt; }
+QPushButton#compactTool:hover { border-color: $accent; color: $accent; }
+QPushButton#compactTool:checked { background: $accent; color: white; border-color: $accent; }
+QFrame#rollToolbar { background: $panel; border: 1px solid $border; border-radius: 10px; }
+QLabel#rollToolbarLabel { color: $dim; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }
 QPushButton#homeText { background: transparent; border: none; color: $accent; padding: 4px 2px; }
 QPushButton#homeText:hover { border: none; color: $accent2; }
 QListWidget#recentList { background: transparent; border: none; border-radius: 0; padding: 0; }
