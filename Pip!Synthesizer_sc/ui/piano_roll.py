@@ -5,7 +5,7 @@ import copy
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QLinearGradient, QPainter, QPen
 from PySide6.QtGui import QPolygonF, QShortcut
 from PySide6.QtWidgets import (QAbstractScrollArea, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame,
                                QInputDialog, QLabel, QLineEdit)
@@ -387,16 +387,22 @@ class PianoRoll(QAbstractScrollArea):
             r = self._rect(n)
             if r.right() < KEY_W or r.left() > w or r.bottom() < RULER_H or r.top() > h:
                 continue
-            body = r.adjusted(0, 2, -1, -2)
+            body = r.adjusted(0, 1, -1, -1)
             sel = self.is_sel(n)
-            fill = base.lighter(110) if sel else base
-            p.setPen(QPen(QColor("#fff4d6") if sel else base.darker(145), 1 if sel else 0.8))
-            p.setBrush(fill)
-            p.drawRoundedRect(body, 2, 2)
-            if r.width() > 18:
-                p.setPen(QColor("#242424") if fill.lightness() > 145 else QColor("#ffffff"))
-                p.drawText(body.adjusted(3, 0, -3, 0), Qt.AlignVCenter | Qt.AlignLeft, fm.elidedText(
-                    n.lyric, Qt.ElideRight, max(0, int(body.width() - 6))))
+            gradient = QLinearGradient(body.topLeft(), body.bottomLeft())
+            gradient.setColorAt(0, base.lighter(150 if sel else 125))
+            gradient.setColorAt(1, base.darker(115))
+            p.setPen(QPen(QColor("#ffffff") if sel else base.darker(190), 2 if sel else 1))
+            p.setBrush(gradient)
+            p.drawRoundedRect(body, 4, 4)
+            if r.width() > 24:
+                text_width = min(body.width() - 6, fm.horizontalAdvance(n.lyric) + 10)
+                tag = QRectF(body.left() + 3, body.top() + 2, text_width, body.height() - 4)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(255, 255, 255, 235))
+                p.drawRoundedRect(tag, 3, 3)
+                p.setPen(QColor("#222233"))
+                p.drawText(tag, Qt.AlignCenter, n.lyric)
 
         if self._marquee is not None:  # retângulo de seleção
             acc = QColor(th.accent)
