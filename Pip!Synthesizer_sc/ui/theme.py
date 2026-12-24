@@ -133,6 +133,28 @@ QPushButton#nav { text-align: left; padding: 11px 16px; border: none; border-rad
 QPushButton#nav:hover { background: $panel2; }
 QPushButton#nav:checked { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 $accent, stop:1 $accent2);
   color: white; font-weight: 600; }
+QFrame#homeHero { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
+  stop:0 $panel2, stop:0.72 $panel, stop:1 $accent); border: 1px solid $border; border-radius: 18px; }
+QFrame#homePanel { background: $panel; border: 1px solid $border; border-radius: 14px; }
+QFrame#homeDivider { background: $border; max-height: 1px; }
+QLabel#homeEyebrow { color: $accent; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }
+QLabel#homeTitle { color: $text; font-size: 22pt; font-weight: 700; }
+QLabel#homeHeroTitle { color: $text; font-size: 18pt; font-weight: 700; }
+QLabel#homeMuted { color: $dim; }
+QLabel#homeSection { color: $dim; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }
+QPushButton#homePrimary { background: $accent; color: white; border: none; border-radius: 9px;
+  padding: 11px 18px; font-size: 11pt; font-weight: 700; }
+QPushButton#homePrimary:hover { background: $accent2; border: none; }
+QPushButton#homeSecondary { background: transparent; color: $text; border: 1px solid $border;
+  border-radius: 9px; padding: 10px 16px; }
+QPushButton#homeSecondary:hover { border-color: $accent; color: $accent; }
+QPushButton#homeText { background: transparent; border: none; color: $accent; padding: 4px 2px; }
+QPushButton#homeText:hover { border: none; color: $accent2; }
+QListWidget#recentList { background: transparent; border: none; border-radius: 0; padding: 0; }
+QListWidget#recentList::item { background: $panel; border: 1px solid $border; border-radius: 10px;
+  padding: 10px 12px; margin: 0 0 8px 0; }
+QListWidget#recentList::item:hover { border-color: $accent; background: $panel2; }
+QListWidget#recentList::item:selected { background: $panel2; color: $text; border: 1px solid $accent; }
 QPushButton#tbtn { min-width: 42px; max-width: 42px; min-height: 42px; max-height: 42px;
   border-radius: 21px; font-size: 15pt; padding: 0; }
 QPushButton#tbtn:hover { background: $accent; color: white; }

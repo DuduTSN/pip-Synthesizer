@@ -4,8 +4,8 @@ from __future__ import annotations
 import copy
 
 from PySide6.QtCore import QEvent, QSize, Qt, Signal
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter,
+                               QVBoxLayout, QWidget)
 
 from core.i18n import tr
 from core.project import Project, Phrase
@@ -104,6 +104,10 @@ class EditorPage(QWidget):
         self.btn_vcv_to_cv.setToolTip(tr("Converter as letras e fonemas desta faixa de VCV para CV"))
         self.btn_vcv_to_cv.clicked.connect(self._convert_vcv_to_cv)
         tools.addWidget(self.btn_vcv_to_cv)
+        self.btn_kana_convert = QPushButton(" " + tr("Romaji / Kana"))
+        self.btn_kana_convert.setToolTip(tr("Converter as letras da faixa entre romaji e hiragana"))
+        self.btn_kana_convert.clicked.connect(self._convert_roman_kana)
+        tools.addWidget(self.btn_kana_convert)
         hint = QLabel(tr("Pincel: clique/arraste cria e estica notas • Selecionar: clique ou arraste uma área • "
                          "Ctrl/Shift+clique: somar à seleção • ↑/↓: sobe/desce (Shift = oitava) • "
                          "duplo-clique: letra • botão direito: apagar • Ctrl+roda: zoom • "
@@ -197,6 +201,7 @@ class EditorPage(QWidget):
         self.btn_timing.setVisible(not is_talk)
         self.btn_pitch_lines.setVisible(not is_talk)
         self.btn_vcv_to_cv.setVisible(not is_talk)
+        self.btn_kana_convert.setVisible(not is_talk)
 
         if is_talk:
             self.talk_editor.set_track(t)
@@ -313,6 +318,44 @@ class EditorPage(QWidget):
         QToolTip.showText(self.btn_vcv_to_cv.mapToGlobal(QPoint(0, self.btn_vcv_to_cv.height())),
                           tr("Projeto convertido para CV. {n} alteração(ões).", n=changed),
                           self.btn_vcv_to_cv)
+
+    def _convert_roman_kana(self):
+        """Mostra Romaji→Hiragana / Hiragana→Romaji e converte a seleção ou a faixa."""
+        menu = QMenu(self)
+        a_to_kana = menu.addAction(tr("Romaji para hiragana"))
+        a_to_romaji = menu.addAction(tr("Hiragana / katakana para romaji"))
+        chosen = menu.exec(self.btn_kana_convert.mapToGlobal(
+            self.btn_kana_convert.rect().bottomLeft()))
+        if chosen is None:
+            return
+
+        from PySide6.QtCore import QPoint
+        from PySide6.QtWidgets import QToolTip
+        from core.phonemizers import kana_to_romaji, romaji_to_hiragana
+
+        direction = "romaji_to_hiragana" if chosen is a_to_kana else "kana_to_romaji"
+        converter = romaji_to_hiragana if direction == "romaji_to_hiragana" else kana_to_romaji
+        track = self.project.tracks[self.current]
+        targets = list(self.roll.sel) if getattr(self.roll, "sel", None) else list(track.notes)
+        if not targets:
+            QMessageBox.information(self, tr("Romaji / Kana"),
+                                    tr("Esta faixa não tem notas."))
+            return
+
+        self.roll._push_undo()
+        changed = 0
+        for note in targets:
+            old = str(getattr(note, "lyric", "") or "")
+            new = converter(old)
+            if new != old:
+                note.lyric = new
+                changed += 1
+        self.roll.changed.emit()
+        self.changed.emit()
+        QToolTip.showText(self.btn_kana_convert.mapToGlobal(
+            QPoint(0, self.btn_kana_convert.height())),
+            tr("Letras convertidas. {n} alteração(ões).", n=changed),
+            self.btn_kana_convert)
 
     # ---------------------------------------------------------- transporte
     def _tempo(self, v):

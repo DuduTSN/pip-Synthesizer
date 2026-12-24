@@ -54,6 +54,89 @@ def _hira(s: str) -> str:
     return "".join(chr(ord(ch) - 0x60) if "ァ" <= ch <= "ヶ" else ch for ch in s)
 
 
+def kana_to_romaji(text: str) -> str:
+    """Converte hiragana/katakana em romaji, mantendo espaços e pontuação."""
+    out = []
+    i = 0
+    text = text.strip()
+    while i < len(text):
+        ch = text[i]
+        if ch.isspace():
+            out.append(ch)
+            i += 1
+            continue
+        hira = _hira(text[i:i + 2])
+        if len(hira) >= 2 and hira in KANA2ROMAJI:
+            out.append(KANA2ROMAJI[hira][0])
+            i += 2
+            continue
+        hira = _hira(ch)
+        if hira in KANA2ROMAJI:
+            out.append(KANA2ROMAJI[hira][0])
+        elif hira in ("っ", "ッ"):
+            out.append("-")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def romaji_to_hiragana(text: str) -> str:
+    """Converte romaji em hiragana, preservando espaços e texto que não é japonês."""
+    text = text.strip().lower()
+    keys = sorted(ROMAJI2KANA, key=len, reverse=True)
+    out = []
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch.isspace():
+            out.append(ch)
+            i += 1
+            continue
+        if ch in ".,;:!?-~/\\\"'()[]{}":
+            out.append(ch)
+            i += 1
+            continue
+        if (ch.isalpha() and ch not in "a eioun".replace(" ", "")
+                and i + 1 < len(text) and text[i + 1] == ch):
+            out.append("っ")
+            i += 1
+            continue
+        match = None
+        for key in keys:
+            if text.startswith(key, i):
+                if key == "n" and i + 1 < len(text) and text[i + 1] not in "aeiou":
+                    match = key
+                elif key != "n":
+                    match = key
+                if match:
+                    break
+        if match:
+            out.append(ROMAJI2KANA[match])
+            i += len(match)
+            continue
+        if ch == "n":
+            out.append("ん")
+            i += 1
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def convert_track_lyrics(track, direction: str) -> int:
+    """Converte as letras das notas da faixa: «romaji_to_hiragana» ou «kana_to_romaji»."""
+    converter = romaji_to_hiragana if direction == "romaji_to_hiragana" else kana_to_romaji
+    changed = 0
+    for note in getattr(track, "notes", []):
+        old = str(getattr(note, "lyric", "") or "")
+        new = converter(old)
+        if new != old:
+            note.lyric = new
+            changed += 1
+    return changed
+
+
 def romaji_of(lyric: str) -> list[str]:
     t = _hira(lyric.strip())
     return KANA2ROMAJI.get(t) or [t.lower()]
