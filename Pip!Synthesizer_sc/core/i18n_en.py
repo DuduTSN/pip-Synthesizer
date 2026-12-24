@@ -227,6 +227,7 @@ EN = {
 
     # ---------------------------------------------------------------- temas
     "Azul": "Blue",
+    "Estúdio": "Studio",
     "Verde": "Green",
     "Claro": "Light",
     "Sakura": "Sakura",

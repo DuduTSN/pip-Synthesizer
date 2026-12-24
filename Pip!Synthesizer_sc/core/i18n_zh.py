@@ -81,6 +81,7 @@ ZH = {
     'Ciano': '青色',
     'Claro': '浅色',
     'Clássico (cinza + laranja)': '经典（灰 + 橙）',
+    'Estúdio': '工作室',
     'Colar': 'Paste',
     'Consoante máxima:': 'Maximum consonant:',
     'Consonantes mais longas ou curtas': 'Longer or shorter consonants',

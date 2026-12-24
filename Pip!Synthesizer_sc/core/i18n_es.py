@@ -79,6 +79,7 @@ ES = {
     'Ciano': 'Cian',
     'Claro': 'Claro',
     'Clássico (cinza + laranja)': 'Clásico (gris + naranja)',
+    'Estúdio': 'Estudio',
     'Colar': 'Paste',
     'Consoante máxima:': 'Consonante máxima:',
     'Consonantes mais longas ou curtas': 'Longer or shorter consonants',

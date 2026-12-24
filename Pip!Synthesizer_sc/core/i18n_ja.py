@@ -81,6 +81,7 @@ JA = {
     'Ciano': 'シアン',
     'Claro': 'ライト',
     'Clássico (cinza + laranja)': 'クラシック（グレー＋オレンジ）',
+    'Estúdio': 'スタジオ',
     'Colar': 'Paste',
     'Consoante máxima:': 'Maximum consonant:',
     'Consonantes mais longas ou curtas': 'Longer or shorter consonants',

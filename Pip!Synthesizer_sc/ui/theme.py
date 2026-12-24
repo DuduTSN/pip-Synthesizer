@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from string import Template
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 
 
 @dataclass(frozen=True)
@@ -40,10 +40,11 @@ class Theme:
 
 
 THEMES = [
-    # Azul (predefinido): o azul do logótipo e da splash, com o verde-amarelo do «!» só no visor LCD
-    Theme("noite", "Azul", True, "#131b2b", "#1b2640", "#263556", "#eaf1fc", "#93a7c8", "#3d8bfd",
-          "#5ccbff", "#34466b", "#0b1220", "#d4e04a", "#17213a", "#e6eefb", "#22304d", "#ffffff",
-          "#ffffff", ("#1e3d72", "#3566b2", "#74b4ee"), 0.42, 0.30),
+    # Estúdio (predefinido): grafite quente, laranja de marcador e dourado discreto.
+    Theme("noite", "Estúdio", True, "#17191d", "#23262c", "#2d3037", "#f4f1e8", "#aaa99f",
+          "#df6a43", "#e0b84d", "#3b3d44", "#111216", "#d1c78e", "#1c1f24", "#f0eddf",
+          "#32343a", "#f7f4eb", "#25282e", "#ffffff", ("#3a3f48", "#df6a43", "#e0b84d"),
+          0.38, 0.31),
     # Verde: o mesmo desenho em verde
     Theme("verde", "Verde", True, "#0f1a15", "#162620", "#20372c", "#e8f6ee", "#8fb09f", "#2fcf7a",
           "#b6e24a", "#2d4b3c", "#07110c", "#b9f25c", "#12211b", "#e4f3ea", "#1a2d24", "#ffffff",
@@ -105,7 +106,7 @@ def unregister(theme_id: str) -> bool:
 
 
 QSS = Template("""
-QWidget { color: $text; font-size: 10pt; }
+QWidget { color: $text; font-family: "Bahnschrift", "Segoe UI", sans-serif; font-size: 10pt; }
 QMainWindow, QDialog, QWidget#page { background: $bg; }
 QToolTip { background: $panel2; color: $text; border: 1px solid $accent; padding: 4px; }
 QMenuBar { background: $panel; color: $text; }
@@ -117,29 +118,29 @@ QMenu::item:selected { background: $accent; color: white; }
 QMenu::separator { height: 1px; background: $border; margin: 4px 8px; }
 QStatusBar { background: $panel; color: $dim; }
 
-QPushButton { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 $panel2, stop:1 $panel);
-  border: 1px solid $border; border-radius: 8px; padding: 6px 14px; }
+QPushButton { background: $panel2;
+  border: 1px solid $border; border-radius: 6px; padding: 6px 14px; }
 QPushButton:hover { border-color: $accent; }
 QPushButton:pressed, QPushButton:checked { background: $accent; color: white; border-color: $accent; }
 QPushButton:disabled { color: $dim; }
-QPushButton#primary { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 $accent, stop:1 $accent2);
+QPushButton#primary { background: $accent;
   color: white; font-weight: 600; border: none; }
 QPushButton#primary:hover { border: 2px solid white; }
 QPushButton#card { min-height: 92px; font-size: 12pt; border-radius: 16px; padding: 10px 18px; }
-QPushButton#card:hover { background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 $accent, stop:1 $accent2);
+QPushButton#card:hover { background: $accent;
   color: white; border: none; }
-QPushButton#nav { text-align: left; padding: 11px 16px; border: none; border-radius: 10px;
+QPushButton#nav { text-align: left; padding: 10px 14px; border: none; border-radius: 7px;
   background: transparent; font-size: 11pt; }
 QPushButton#nav:hover { background: $panel2; }
-QPushButton#nav:checked { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 $accent, stop:1 $accent2);
+QPushButton#nav:checked { background: $accent;
   color: white; font-weight: 600; }
 QFrame#homeHero { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
   stop:0 $panel2, stop:0.72 $panel, stop:1 $accent); border: 1px solid $border; border-radius: 18px; }
 QFrame#homePanel { background: $panel; border: 1px solid $border; border-radius: 14px; }
 QFrame#homeDivider { background: $border; max-height: 1px; }
 QLabel#homeEyebrow { color: $accent; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }
-QLabel#homeTitle { color: $text; font-size: 22pt; font-weight: 700; }
-QLabel#homeHeroTitle { color: $text; font-size: 18pt; font-weight: 700; }
+QLabel#homeTitle { color: $text; font-family: "Sitka", "Georgia", "Cambria", serif; font-size: 24pt; font-weight: 700; }
+QLabel#homeHeroTitle { color: $text; font-family: "Sitka", "Georgia", "Cambria", serif; font-size: 19pt; font-weight: 700; }
 QLabel#homeMuted { color: $dim; }
 QLabel#homeSection { color: $dim; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }
 QPushButton#homePrimary { background: $accent; color: white; border: none; border-radius: 9px;
@@ -239,6 +240,10 @@ def apply(app, theme_id: str):
     t = get(theme_id)
     _current = t
     app.setStyle("Fusion")
+    families = set(QFontDatabase.families())
+    ui_family = "Bahnschrift" if "Bahnschrift" in families else \
+        "Segoe UI" if "Segoe UI" in families else app.font().family()
+    app.setFont(QFont(ui_family, 10))
     p = QPalette()
     for role, col in ((QPalette.Window, t.bg), (QPalette.WindowText, t.text), (QPalette.Base, t.panel),
                       (QPalette.AlternateBase, t.panel2), (QPalette.Text, t.text),

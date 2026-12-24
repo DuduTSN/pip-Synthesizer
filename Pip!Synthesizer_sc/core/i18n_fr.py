@@ -81,6 +81,7 @@ FR = {
     'Ciano': 'Cyan',
     'Claro': 'Clair',
     'Clássico (cinza + laranja)': 'Classique (gris + orange)',
+    'Estúdio': 'Studio',
     'Colar': 'Paste',
     'Consoante máxima:': 'Maximum consonant:',
     'Consonantes mais longas ou curtas': 'Longer or shorter consonants',
