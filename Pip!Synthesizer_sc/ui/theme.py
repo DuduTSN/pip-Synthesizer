@@ -106,7 +106,7 @@ def unregister(theme_id: str) -> bool:
 
 
 QSS = Template("""
-QWidget { color: $text; font-family: "Bahnschrift", "Segoe UI", sans-serif; font-size: 10pt; }
+QWidget { color: $text; font-family: "Segoe UI", "Bahnschrift", sans-serif; font-size: 10pt; }
 QMainWindow, QDialog, QWidget#page { background: $bg; }
 QToolTip { background: $panel2; color: $text; border: 1px solid $accent; padding: 4px; }
 QMenuBar { background: $panel; color: $text; }
@@ -144,6 +144,24 @@ QPushButton#homePrimary:hover { background: $accent2; border: none; }
 QPushButton#homeSecondary { background: $panel2; color: $text; border: 1px solid $border;
   border-radius: 5px; padding: 8px 12px; }
 QPushButton#homeSecondary:hover { border-color: $accent; color: $accent; }
+/* --- menu principal (ecrã inicial) --- */
+QPushButton#texBtn { border: none; background: transparent; padding: 0; }
+QPushButton#linkBtn { background: transparent; border: none; color: $accent; padding: 3px 6px;
+  font-size: 10pt; }
+QPushButton#linkBtn:hover { color: $accent2; text-decoration: underline; }
+QLabel#pageHeading { color: $text; font-size: 20pt; font-weight: 700; }
+QLabel#infoHeading { color: $text; font-size: 15pt; font-weight: 700; }
+QLabel#sectionTitle { color: $accent; font-size: 10pt; font-weight: 700; }
+QLabel#menuHint { color: $dim; font-size: 9pt; }
+/* --- página Tools (devkit SVS, definições, suplementos) --- */
+QTabWidget#tools { background: transparent; }
+QTabWidget#tools::pane { border: 1px solid $border; border-radius: 8px; background: $panel; }
+QTabWidget#tools::tab-bar { left: 8px; }
+QTabBar::tab { background: $panel2; color: $text; border: 1px solid $border; border-bottom: none;
+  border-top-left-radius: 8px; border-top-right-radius: 8px; padding: 8px 18px; margin-right: 3px;
+  font-size: 10pt; }
+QTabBar::tab:selected { background: $panel; color: $accent; font-weight: 600; }
+QTabBar::tab:hover { color: $accent; border-color: $accent; }
 QPushButton#compactTool { background: transparent; color: $text; border: 1px solid $border;
   border-radius: 8px; padding: 5px 9px; font-size: 9pt; }
 QPushButton#compactTool:hover { border-color: $accent; color: $accent; }
@@ -237,8 +255,8 @@ def apply(app, theme_id: str):
     _current = t
     app.setStyle("Fusion")
     families = set(QFontDatabase.families())
-    ui_family = "Bahnschrift" if "Bahnschrift" in families else \
-        "Segoe UI" if "Segoe UI" in families else app.font().family()
+    ui_family = "Segoe UI" if "Segoe UI" in families else \
+        "Bahnschrift" if "Bahnschrift" in families else app.font().family()
     app.setFont(QFont(ui_family, 10))
     p = QPalette()
     for role, col in ((QPalette.Window, t.bg), (QPalette.WindowText, t.text), (QPalette.Base, t.panel),

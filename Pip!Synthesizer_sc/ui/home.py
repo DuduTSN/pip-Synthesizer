@@ -1,84 +1,44 @@
-"""Menu principal: início, projetos, cantores e definições (temas)."""
+"""Menu principal: ecrã inicial (Initialize WorkSpace / Singers / Tools), projetos, cantores
+e a página Tools — onde ficam o devkit SVS, as definições e os suplementos."""
 from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QRectF, QSize, QTimer, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QTextOption
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton,
-                               QSlider, QStackedWidget, QVBoxLayout, QWidget)
+                               QScrollArea, QSlider, QStackedWidget, QTabWidget, QVBoxLayout,
+                               QWidget)
 
 from core.i18n import LANGUAGES, tr
-from ui import branding, icons, theme
+from ui import branding, theme
+from ui.about import LicenseDialog
 from ui.cache_panel import CachePanel
 from ui.ext_tab import ExtTab
 from ui.singers_tab import SingersTab
 from ui.svss_tab import SVSSTab
 from ui.splash import VERSION
+from ui.widgets import TextureButton
 
-
-class Banner(QWidget):
-    """Faixa colorida animada no topo do menu: logótipo da aplicação + boas-vindas."""
-
-    def __init__(self, settings, parent=None):
-        super().__init__(parent)
-        self.settings = settings
-        self.setFixedHeight(170)
-        self._t = 0.0
-        self._timer = QTimer(self, interval=40)
-        self._timer.timeout.connect(self._tick)
-        self._timer.start()
-        theme.bus.changed.connect(self.update)
-
-    def _tick(self):
-        if self.settings.get("animations") and self.isVisible():
-            self._t += 0.04
-            self.update()
-
-    def paintEvent(self, _):
-        th = theme.current()
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        r = QRectF(0, 0, self.width(), self.height())
-        path = QPainterPath()
-        path.addRoundedRect(r, 20, 20)
-        g = QLinearGradient(r.topLeft(), r.bottomRight())
-        g.setColorAt(0, QColor(th.splash[0]))
-        g.setColorAt(0.55, QColor(th.splash[1]))
-        g.setColorAt(1, QColor(th.splash[2]))
-        p.fillPath(path, QBrush(g))
-        p.setClipPath(path)
-        branding.paint_waves(p, QRectF(r.width() * 0.52, 22, r.width() * 0.44, r.height() - 44), self._t)
-        p.setClipping(False)
-        # texto de boas-vindas + logótipo (quebra de linha se a janela for estreita)
-        tx = 30.0
-        tw = max(200.0, r.width() * 0.52 - tx - 8)
-        p.setPen(QColor("#ffffff"))
-        f = QFont()
-        f.setPixelSize(15)
-        p.setFont(f)
-        p.drawText(QRectF(tx, 20, tw, 24), Qt.AlignLeft | Qt.AlignVCenter, tr("Bem-vindo ao"))
-        branding.paint_logo(p, QRectF(tx, 46, min(tw, 340.0), 70), white=True)
-        f.setPixelSize(14)
-        p.setFont(f)
-        opt = QTextOption(Qt.AlignLeft | Qt.AlignTop)
-        opt.setWrapMode(QTextOption.WordWrap)
-        p.drawText(QRectF(tx, 124, tw, 40), tr("Cria, edita e dá voz às tuas músicas. • v{v}", v=VERSION), opt)
+# Largura da coluna central do menu e dos botões grandes (como no mock)
+COL_W = 560
+BIG_H = 96
+MINI_H = 46
 
 
 class LogoWidget(QWidget):
-    """Logótipo da aplicação por cima do botão «Início» (nunca a imagem do banco de voz)."""
+    """Logótipo da aplicação no topo do menu inicial."""
 
-    def __init__(self, parent=None):
+    def __init__(self, w: int = COL_W, h: int = 140, parent=None):
         super().__init__(parent)
-        self.setFixedSize(150, 96)
+        self.setFixedSize(w, h)
         theme.bus.changed.connect(self.update)
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        branding.paint_logo(p, QRectF(6, 10, 138, 40))
+        branding.paint_logo(p, QRectF(0, 0, self.width(), self.height()))
 
 
 class ThemeCard(QPushButton):
@@ -142,166 +102,126 @@ class HomePage(QWidget):
         self.setObjectName("page")
         self.settings, self.lib = settings, library
 
-        nav = QFrame()
-        nav.setObjectName("nav")
-        nav.setFixedWidth(218)
-        nl = QVBoxLayout(nav)
-        nl.setContentsMargins(16, 16, 16, 14)
-        nl.setSpacing(3)
-        self.logo = LogoWidget()
-        nl.addWidget(self.logo, 0, Qt.AlignHCenter)
-        self.nav_buttons = []
-        sections = {
-            0: "TRABALHO",
-            2: "CONTEÚDO",
-            5: "SISTEMA",
-        }
-        for i, (icon, text) in enumerate((("home", "Início"), ("folder", "Projetos"),
-                                          ("mic", "Cantores"), ("gift", "Suplementos"),
-                                          ("sliders", "SVSS"),
-                                          ("sliders", "Definições"))):
-            if i in sections:
-                label = QLabel(tr(sections[i]))
-                label.setObjectName("homeSection")
-                nl.addWidget(label)
-                nl.addSpacing(2)
-            b = QPushButton("  " + tr(text))
-            b.setObjectName("nav")
-            b.setIconSize(QSize(20, 20))
-            icons.bind(b, icon, on="#ffffff", size=20)
-            b.setCheckable(True)
-            b.setAutoExclusive(True)
-            b.clicked.connect(lambda _=False, k=i: self.show_page(k))
-            nl.addWidget(b)
-            self.nav_buttons.append(b)
-        nl.addStretch(1)
-        wn = QPushButton(tr("O que há de novo?"))
-        wn.setFlat(True)
-        wn.setCursor(Qt.PointingHandCursor)
-        wn.setStyleSheet("color:#c9cdf0; font-size:9pt; text-decoration:underline; "
-                         "border:none; background:transparent;")
-        wn.clicked.connect(self.whatsNew.emit)
-        nl.addWidget(wn, 0, Qt.AlignHCenter)
-        ver = QLabel(f"pip!Synthesizer v{VERSION}")
-        ver.setStyleSheet("color:#8a90b0; font-size:9pt;")
-        nl.addWidget(ver, 0, Qt.AlignHCenter)
-
         self.stack = QStackedWidget()
-        self.stack.addWidget(self._page_start())
-        self.stack.addWidget(self._page_projects())
+        self.stack.addWidget(self._page_menu())        # 0 — ecrã inicial
+        self.stack.addWidget(self._page_projects())    # 1
         self.singers = SingersTab(library, use_label=tr("Definir como cantor padrão"))
         self.singers.singerChosen.connect(self._singer)
         self.singers.portraitChanged.connect(self.portraitChanged.emit)
-        self.stack.addWidget(self.singers)
-        self.ext_tab = ExtTab()
-        self.ext_tab.extChanged.connect(self._ext_changed)
-        self.stack.addWidget(self.ext_tab)
-        self.svss = SVSSTab()
-        self.stack.addWidget(self.svss)
-        self.stack.addWidget(self._page_settings())
+        self.stack.addWidget(self.singers)             # 2
+        self.stack.addWidget(self._page_tools())       # 3 — devkit SVS + definições + suplementos
 
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
-        lay.addWidget(nav)
-        lay.addWidget(self.stack, 1)
+        body = QVBoxLayout()
+        body.setSpacing(0)
+        topbar = QHBoxLayout()
+        topbar.setContentsMargins(18, 12, 22, 4)
+        self.btn_back = QPushButton("← " + tr("Menu principal"))
+        self.btn_back.setObjectName("linkBtn")
+        self.btn_back.clicked.connect(lambda: self.show_page(0))
+        topbar.addWidget(self.btn_back)
+        topbar.addStretch(1)
+        body.addLayout(topbar)
+        body.addWidget(self.stack, 1)
+        lay.addLayout(body, 1)
         theme.bus.changed.connect(self.refresh_theme_cards)
         self.show_page(0)
         self.refresh_recent()
 
     # -------------------------------------------------------------- páginas
-    def _page_start(self) -> QWidget:
+    def _page_menu(self) -> QWidget:
+        """Ecrã inicial: logótipo + três botões grandes + licença / novidades em baixo."""
         w = QWidget()
         w.setObjectName("page")
-        lay = QVBoxLayout(w)
-        lay.setContentsMargins(40, 34, 40, 24)
-        lay.setSpacing(16)
+        outer = QVBoxLayout(w)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
-        header = QHBoxLayout()
-        title_block = QVBoxLayout()
-        title = QLabel(tr("Início"))
-        title.setObjectName("homeTitle")
-        subtitle = QLabel(tr("Abre um projeto recente ou cria um novo."))
-        subtitle.setObjectName("homeMuted")
-        title_block.setSpacing(4)
-        title_block.addWidget(title)
-        title_block.addWidget(subtitle)
-        header.addLayout(title_block)
-        header.addStretch(1)
-        new_btn = QPushButton(tr("Novo projeto"))
-        new_btn.setObjectName("homePrimary")
-        new_btn.clicked.connect(self.newProject.emit)
-        open_btn = QPushButton(tr("Abrir…"))
-        open_btn.setObjectName("homeSecondary")
-        open_btn.clicked.connect(self.openProject.emit)
+        mid = QHBoxLayout()
+        mid.addStretch(1)
+        col = QVBoxLayout()
+        col.setSpacing(0)
+        col.addStretch(1)
+        col.addWidget(LogoWidget(), 0, Qt.AlignHCenter)
+        col.addSpacing(30)
+
+        big = ((tr("Inicializar espaço de trabalho"), self.newProject.emit),
+               (tr("Cantores"), lambda: self.show_page(2)),
+               (tr("Ferramentas"), lambda: self.show_page(3)))
+        for text, fn in big:
+            b = TextureButton(text, height=BIG_H, font_size=22, width=COL_W)
+            b.clicked.connect(fn)
+            col.addWidget(b, 0, Qt.AlignHCenter)
+            col.addSpacing(16)
+
+        links = QHBoxLayout()
+        links.setSpacing(6)
+        links.addStretch(1)
+        b_projects = QPushButton(tr("Projetos recentes"))
+        b_projects.setObjectName("linkBtn")
+        b_projects.clicked.connect(lambda: self.show_page(1))
         self.btn_resume = QPushButton(tr("Continuar a editar"))
-        self.btn_resume.setObjectName("homeSecondary")
+        self.btn_resume.setObjectName("linkBtn")
         self.btn_resume.clicked.connect(self.resume.emit)
         self.btn_resume.hide()
-        header.addWidget(new_btn)
-        header.addWidget(open_btn)
-        header.addWidget(self.btn_resume)
-        lay.addLayout(header)
+        links.addWidget(b_projects)
+        links.addWidget(self.btn_resume)
+        links.addStretch(1)
+        col.addSpacing(4)
+        col.addLayout(links)
+        col.addStretch(1)
+        mid.addLayout(col)
+        mid.addStretch(1)
+        outer.addLayout(mid, 1)
 
-        divider = QFrame()
-        divider.setObjectName("homeDivider")
-        divider.setFixedHeight(1)
-        lay.addWidget(divider)
-
-        recent_head = QHBoxLayout()
-        recent_title = QLabel(tr("Recentes"))
-        recent_title.setObjectName("homeRecentTitle")
-        recent_head.addWidget(recent_title)
-        recent_head.addStretch(1)
-        all_btn = QPushButton(tr("Projetos"))
-        all_btn.setObjectName("homeText")
-        all_btn.clicked.connect(lambda: self.show_page(1))
-        recent_head.addWidget(all_btn)
-        lay.addLayout(recent_head)
-        self.list_small = QListWidget()
-        self.list_small.setObjectName("recentList")
-        self.list_small.itemDoubleClicked.connect(self._open_item)
-        lay.addWidget(self.list_small, 1)
-
-        footer = QHBoxLayout()
-        footer.addWidget(QLabel(tr("Cantores")))
-        self.lbl_start_default = QLabel()
-        self.lbl_start_default.setObjectName("homeMuted")
-        self.lbl_start_default.setWordWrap(True)
-        footer.addWidget(self.lbl_start_default, 1)
-        singer_btn = QPushButton(tr("Gerir cantores"))
-        singer_btn.setObjectName("homeText")
-        singer_btn.clicked.connect(lambda: self.show_page(2))
-        footer.addWidget(singer_btn)
-        footer_divider = QFrame()
-        footer_divider.setObjectName("homeDivider")
-        footer_divider.setFixedHeight(1)
-        lay.addWidget(footer_divider)
-        lay.addLayout(footer)
-
-        self.refresh_default_singer()
+        bottom = QHBoxLayout()
+        bottom.setContentsMargins(40, 0, 40, 24)
+        bottom.setSpacing(14)
+        b_lic = TextureButton(tr("Licença"), height=MINI_H, font_size=14, width=170)
+        b_lic.clicked.connect(lambda: LicenseDialog(self).exec())
+        b_wn = TextureButton(tr("O que há de novo?"), height=MINI_H, font_size=14, width=210)
+        b_wn.clicked.connect(self.whatsNew.emit)
+        bottom.addWidget(b_lic)
+        bottom.addWidget(b_wn)
+        bottom.addStretch(1)
+        ver = QLabel(f"pip!Synthesizer v{VERSION}")
+        ver.setObjectName("menuHint")
+        bottom.addWidget(ver, 0, Qt.AlignVCenter)
+        outer.addLayout(bottom)
         return w
 
     def _page_projects(self) -> QWidget:
         w = QWidget()
         w.setObjectName("page")
         lay = QVBoxLayout(w)
-        lay.setContentsMargins(26, 22, 26, 18)
+        lay.setContentsMargins(34, 26, 34, 20)
+        lay.setSpacing(12)
+
+        head = QHBoxLayout()
         t = QLabel(tr("Projetos"))
-        t.setStyleSheet("font-size:18pt; font-weight:700;")
-        lay.addWidget(t)
+        t.setObjectName("pageHeading")
+        head.addWidget(t)
+        head.addStretch(1)
+        new_btn = QPushButton(tr("Novo projeto"))
+        new_btn.setObjectName("homePrimary")
+        new_btn.clicked.connect(self.newProject.emit)
+        open_btn = QPushButton(tr("Abrir…"))
+        open_btn.setObjectName("homeSecondary")
+        open_btn.clicked.connect(self.openProject.emit)
+        head.addWidget(new_btn)
+        head.addWidget(open_btn)
+        lay.addLayout(head)
+
         self.list_all = QListWidget()
         self.list_all.itemDoubleClicked.connect(self._open_item)
         lay.addWidget(self.list_all, 1)
+
         row = QHBoxLayout()
-        for icon, text, fn, primary in (("plus", "Novo", self.newProject.emit, False),
-                                        ("folder_open", "Procurar…", self.openProject.emit, False),
-                                        (None, "Abrir selecionado", self._open_selected, True),
-                                        (None, "Remover da lista", self._remove_selected, False)):
+        for text, fn, primary in (("Abrir selecionado", self._open_selected, True),
+                                  ("Remover da lista", self._remove_selected, False)):
             b = QPushButton(tr(text))
-            if icon:
-                b.setIconSize(QSize(16, 16))
-                icons.bind(b, icon, on="#ffffff", size=16)
             if primary:
                 b.setObjectName("primary")
             b.clicked.connect(fn)
@@ -310,15 +230,45 @@ class HomePage(QWidget):
         lay.addLayout(row)
         return w
 
+    def _page_tools(self) -> QWidget:
+        """Tools: devkit SVS, definições e suplementos, em separadores."""
+        w = QWidget()
+        w.setObjectName("page")
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(26, 20, 26, 18)
+        lay.setSpacing(12)
+
+        head = QLabel(tr("Ferramentas"))
+        head.setObjectName("pageHeading")
+        lay.addWidget(head)
+
+        self.svss = SVSSTab()
+        self.ext_tab = ExtTab()
+        self.ext_tab.extChanged.connect(self._ext_changed)
+
+        self.tools_tabs = QTabWidget()
+        self.tools_tabs.setObjectName("tools")
+        self.tools_tabs.addTab(self._scroll(self.svss), "SVS DevKit")
+        self.tools_tabs.addTab(self._scroll(self._page_settings()), tr("Definições"))
+        self.tools_tabs.addTab(self._scroll(self.ext_tab), tr("Suplementos"))
+        lay.addWidget(self.tools_tabs, 1)
+        return w
+
+    @staticmethod
+    def _scroll(w: QWidget) -> QScrollArea:
+        """Área com scroll (o conteúdo dos separadores é alto: não deve aumentar a janela)."""
+        sa = QScrollArea()
+        sa.setWidgetResizable(True)
+        sa.setFrameShape(QFrame.NoFrame)
+        sa.setWidget(w)
+        return sa
+
     def _page_settings(self) -> QWidget:
         w = QWidget()
         w.setObjectName("page")
         lay = QVBoxLayout(w)
-        lay.setContentsMargins(26, 22, 26, 18)
+        lay.setContentsMargins(6, 10, 6, 6)
         lay.setSpacing(14)
-        t = QLabel(tr("Definições"))
-        t.setStyleSheet("font-size:18pt; font-weight:700;")
-        lay.addWidget(t)
         g = QGroupBox(tr("Tema"))
         grid = QGridLayout(g)
         grid.setSpacing(14)
@@ -350,7 +300,7 @@ class HomePage(QWidget):
         vr.addWidget(self.cmb_portrait)
         vr.addLayout(row)
         ret_hint = QLabel(tr("Com uma portrait PNG transparente, por trás aparece a cor do tema."))
-        ret_hint.setStyleSheet("color:#8a90b0;")
+        ret_hint.setObjectName("menuHint")
         ret_hint.setWordWrap(True)
         vr.addWidget(ret_hint)
         lay.addWidget(g_ret)
@@ -375,7 +325,7 @@ class HomePage(QWidget):
         self.set_language_choice(self.settings.get("language"))
         self.cmb_lang.activated.connect(lambda _: self.languageChanged.emit(self.cmb_lang.currentData()))
         hint = QLabel(tr("O idioma muda ao reiniciar o programa."))
-        hint.setStyleSheet("color:#8a90b0;")
+        hint.setObjectName("menuHint")
         v3.addWidget(self.cmb_lang)
         v3.addWidget(hint)
         lay.addWidget(g3)
@@ -390,10 +340,9 @@ class HomePage(QWidget):
     # ------------------------------------------------------------- lógica
     def show_page(self, i: int):
         self.stack.setCurrentIndex(i)
-        self.nav_buttons[i].setChecked(True)
+        self.btn_back.setVisible(i != 0)      # o link de voltar só existe fora do menu
         if i == 3:
             self.ext_tab.refresh()
-        elif i == 5:
             self.refresh_default_singer()
 
     def _ext_changed(self):
@@ -412,18 +361,18 @@ class HomePage(QWidget):
         self.btn_resume.setVisible(v)
 
     def refresh_recent(self):
-        for lst, limit in ((self.list_small, 5), (self.list_all, 50)):
-            lst.clear()
-            for path in self.settings.recent[:limit]:
-                name = os.path.splitext(os.path.basename(path))[0]
-                ok = os.path.exists(path)
-                it = QListWidgetItem(f"{name}\n{path}" + ("" if ok else "   " + tr("(não encontrado)")))
-                it.setData(Qt.UserRole, path)
-                lst.addItem(it)
-            if not lst.count():
-                empty = QListWidgetItem(tr("Ainda não há projetos recentes."))
-                empty.setFlags(Qt.NoItemFlags)
-                lst.addItem(empty)
+        lst = self.list_all
+        lst.clear()
+        for path in self.settings.recent[:50]:
+            name = os.path.splitext(os.path.basename(path))[0]
+            ok = os.path.exists(path)
+            it = QListWidgetItem(f"{name}\n{path}" + ("" if ok else "   " + tr("(não encontrado)")))
+            it.setData(Qt.UserRole, path)
+            lst.addItem(it)
+        if not lst.count():
+            empty = QListWidgetItem(tr("Ainda não há projetos recentes."))
+            empty.setFlags(Qt.NoItemFlags)
+            lst.addItem(empty)
 
     def _open_item(self, it):
         path = it.data(Qt.UserRole)
@@ -457,6 +406,8 @@ class HomePage(QWidget):
         self.portraitOptsChanged.emit()
 
     def refresh_theme_cards(self):
+        if not hasattr(self, "cards"):
+            return
         if len(self.cards) != len(theme.THEMES):   # um suplemento entrou ou saiu
             self._rebuild_theme_cards()
             return
@@ -488,9 +439,6 @@ class HomePage(QWidget):
                 name = self.lib.info(sp)["name"]
             except Exception:  # noqa: BLE001
                 name = os.path.basename(sp)
-        text = tr("Cantor padrão: {name}", name=name or "—")
-        if hasattr(self, "lbl_start_default"):
-            self.lbl_start_default.setText(text)
         if hasattr(self, "lbl_default"):
             self.lbl_default.setText(tr("Cantor padrão para novos projetos e faixas: {name}", name=name or "—"))
 

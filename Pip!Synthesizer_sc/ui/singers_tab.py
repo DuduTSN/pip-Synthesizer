@@ -1,4 +1,8 @@
-"""Aba de cantores: importar pastas de voicebank (UTAU, DiffSinger) / .chrvoice, exportar encriptado, escolher cantor."""
+"""Janela de cantores: «our Singers» (pré-instalados) e «Your Singers» (instalados por terceiros),
+painel Information à direita e botão Add Singer em baixo à esquerda.
+
+Importar pastas de voicebank (UTAU, DiffSinger) / .chrvoice, exportar encriptado, escolher cantor.
+"""
 from __future__ import annotations
 
 import base64
@@ -12,9 +16,15 @@ from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QInputDialog, QLabel, Q
 
 from core import crypto
 from core.i18n import tr
-from core.library import Library, is_chrvoice
+from core.library import Library, bundled_voice_paths
 from ui import icons, theme
 from ui.worker import Worker
+from ui.widgets import DashedLine, TextureButton
+
+# Voicebanks incluídos com o programa (pasta voices/) → «our Singers».
+BUNDLED = {os.path.normcase(os.path.abspath(p)) for p in bundled_voice_paths()}
+
+MINI_H = 46
 
 
 class SingersTab(QWidget):
@@ -28,11 +38,15 @@ class SingersTab(QWidget):
         self._workers = []
         self._img_busy: set[str] = set()   # .chrvoice cuja imagem está a ser extraída
 
-        self.list = QListWidget()
-        self.list.setMinimumWidth(240)
-        self.list.currentItemChanged.connect(self._show)
-        self.list.itemDoubleClicked.connect(lambda _: self._use())
+        # ---------------------------------------------------------- listas
+        self.list_our = self._make_list()
+        self.list_our.setMinimumHeight(104)
+        self.list_our.setMaximumHeight(230)
+        self.list_your = self._make_list()
+        self.list_your.setMinimumHeight(120)
+        self._active = self.list_our
 
+        # -------------------------------------------------- painel direito
         self.image = QLabel(alignment=Qt.AlignCenter)
         self.image.setFixedSize(220, 220)
         self.image.setStyleSheet("background:rgba(128,128,150,40);border-radius:12px;")
@@ -50,20 +64,76 @@ class SingersTab(QWidget):
         b_noimg = QPushButton(tr("Remover imagem escolhida")); b_noimg.clicked.connect(self._clear_image)
         b_del = QPushButton(tr("Remover da lista")); b_del.clicked.connect(self._remove)
 
+        b_add = TextureButton(tr("Adicionar cantor"), height=MINI_H, font_size=15, width=210)
+        b_add.clicked.connect(self._import_any)
+
+        # --------------------------------------------------------- esquerda
+        left = QVBoxLayout()
+        left.setContentsMargins(26, 22, 18, 18)
+        left.setSpacing(8)
+        head = QLabel(tr("Cantores"))
+        head.setObjectName("pageHeading")
+        left.addWidget(head)
+        left.addWidget(DashedLine())
+        lbl_our = QLabel(tr("Os nossos cantores"))
+        lbl_our.setObjectName("sectionTitle")
+        left.addWidget(lbl_our)
+        left.addWidget(self.list_our)
+        left.addWidget(DashedLine())
+        lbl_your = QLabel(tr("Os teus cantores"))
+        lbl_your.setObjectName("sectionTitle")
+        left.addWidget(lbl_your)
+        left.addWidget(self.list_your, 1)
+        left.addSpacing(8)
+        left.addWidget(b_add, 0, Qt.AlignLeft)
+        left_box = QWidget()
+        left_box.setFixedWidth(344)
+        left_box.setLayout(left)
+
+        # ---------------------------------------------------------- direita
         right = QVBoxLayout()
-        top = QHBoxLayout(); top.addWidget(self.image)
-        info = QVBoxLayout(); info.addWidget(self.title); info.addWidget(self.details, 1)
+        right.setContentsMargins(24, 22, 30, 18)
+        right.setSpacing(10)
+        hdr = QLabel(tr("Informação"))
+        hdr.setObjectName("infoHeading")
+        right.addWidget(hdr)
+        right.addWidget(DashedLine())
+        top = QHBoxLayout()
+        top.setSpacing(16)
+        top.addWidget(self.image)
+        info = QVBoxLayout()
+        info.setSpacing(6)
+        info.addWidget(self.title)
+        info.addWidget(self.details, 1)
         top.addLayout(info, 1)
         right.addLayout(top)
-        for b in (b_use, b_imp, b_dir, b_img, b_noimg, b_exp, b_del):
-            right.addWidget(b)
+        for row_btns in ((b_use, b_imp), (b_dir, b_img, b_noimg), (b_exp, b_del)):
+            r = QHBoxLayout()
+            r.setSpacing(8)
+            for b in row_btns:
+                r.addWidget(b)
+            r.addStretch(1)
+            right.addLayout(r)
         right.addStretch(1)
 
         lay = QHBoxLayout(self)
-        left = QVBoxLayout(); left.addWidget(QLabel(tr("Cantores"))); left.addWidget(self.list)
-        lay.addLayout(left); lay.addLayout(right, 1)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        lay.addWidget(left_box)
+        lay.addLayout(right, 1)
         self.refresh()
         theme.bus.changed.connect(self._theme_changed)
+
+    def _make_list(self) -> QListWidget:
+        lst = QListWidget()
+        lst.currentItemChanged.connect(self._on_current)
+        lst.itemDoubleClicked.connect(lambda _: self._use())
+        return lst
+
+    def _on_current(self, item, _prev=None):
+        if item is not None and self.sender() is not None:
+            self._active = self.sender()
+            self._show(item)
 
     def _theme_changed(self):
         info = self._current()
@@ -71,28 +141,57 @@ class SingersTab(QWidget):
 
     # --------------------------------------------------------------- lista
     def refresh(self, select: str | None = None):
-        self.list.clear()
+        want = os.path.normcase(os.path.abspath(select)) if select else None
+        for lst in (self.list_our, self.list_your):
+            lst.blockSignals(True)
+            lst.clear()
+
+        target, chosen = None, None
         for path in self.lib.paths:
             try:
                 info = self.lib.info(path)
             except Exception:  # noqa: BLE001
                 info = {"name": os.path.basename(path), "encrypted": False, "protected": False,
                         "author": "", "description": tr("(não foi possível ler)"), "path": path}
+            ours = os.path.normcase(os.path.abspath(path)) in BUNDLED
+            lst = self.list_our if ours else self.list_your
             it = QListWidgetItem(info["name"])
             if info["protected"] or info["encrypted"]:  # cadeado fechado = palavra-passe; aberto = chave embutida
                 it.setIcon(icons.make("lock" if info["protected"] else "lock_open",
                                       theme.current().dim, size=16))
             it.setData(Qt.UserRole, info)
-            self.list.addItem(it)
-            if select and os.path.abspath(select) == path:
-                self.list.setCurrentItem(it)
-        if self.list.count() and not self.list.currentItem():
-            self.list.setCurrentRow(0)
-        if not self.list.count():
+            lst.addItem(it)
+            if want and want == os.path.normcase(os.path.abspath(path)):
+                target, chosen = lst, it
+
+        for lst in (self.list_our, self.list_your):
+            lst.blockSignals(False)
+
+        if chosen is None:                       # sem seleção pedida: fica no primeiro cantor
+            for lst in (self.list_our, self.list_your):
+                if lst.count():
+                    target, chosen = lst, lst.item(0)
+                    break
+
+        if chosen is not None and target is not None:
+            self._active = target
+            target.setCurrentItem(chosen)
+            self._show(chosen)
+        else:
+            self._active = self.list_our
             self._show(None)
 
+    def _selected_item(self):
+        it = self._active.currentItem() if self._active is not None else None
+        if it is None:
+            for lst in (self.list_our, self.list_your):
+                if lst.currentItem():
+                    it = lst.currentItem()
+                    break
+        return it
+
     def _current(self):
-        it = self.list.currentItem()
+        it = self._selected_item()
         return it.data(Qt.UserRole) if it else None
 
     def _show(self, item, _=None):
@@ -110,9 +209,11 @@ class SingersTab(QWidget):
         if info.get("variance"):
             names = {"dur": tr("duração"), "pitch": tr("pitch"), "var": tr("parâmetros")}
             kind += " + " + tr("variância ({k})", k=", ".join(names[k] for k in info["variance"]))
-        self.details.setText(tr("Autor: {author}\nTipo: {kind}\n{desc}\n\n{path}",
-                                author=info["author"] or "—", kind=kind, desc=info["description"],
-                                path=info["path"]))
+        origin = tr("Pré-instalado") if os.path.normcase(os.path.abspath(info["path"])) in BUNDLED \
+            else tr("Instalado por terceiros")
+        self.details.setText(tr("Origem: {origin}\nAutor: {author}\nTipo: {kind}\n{desc}\n\n{path}",
+                                origin=origin, author=info["author"] or "—", kind=kind,
+                                desc=info["description"], path=info["path"]))
         data = self.lib.image(info["path"])
         pm = QPixmap()
         if data and pm.loadFromData(data):
@@ -139,7 +240,7 @@ class SingersTab(QWidget):
                 self._workers.remove(w)
             info = self._current()
             if info and info["path"] == path:   # ainda é o cantor selecionado
-                self._show(self.list.currentItem())
+                self._show(self._selected_item())
 
         def fail(_msg):
             self._img_busy.discard(path)
@@ -160,14 +261,14 @@ class SingersTab(QWidget):
                                            tr("Imagens") + " (*.png *.jpg *.jpeg *.bmp *.webp *.gif)")
         if f:
             self.lib.set_portrait(info["path"], f)
-            self._show(self.list.currentItem())
+            self._show(self._selected_item())
             self.portraitChanged.emit()
 
     def _clear_image(self):
         info = self._current()
         if info:
             self.lib.set_portrait(info["path"], None)
-            self._show(self.list.currentItem())
+            self._show(self._selected_item())
             self.portraitChanged.emit()
 
     # ---------------------------------------------------------------- ações
@@ -237,7 +338,7 @@ class SingersTab(QWidget):
         with tempfile.TemporaryDirectory() as td:
             with zipfile.ZipFile(zip_path, "r") as z:
                 z.extractall(td)
-            # se o zip tem uma única pasta na raiz, usa essa; senão usa td inteiro
+            # se o zip tem uma única pasta na raiz, usa essa; senão usa td inteira
             entries = [e for e in os.listdir(td) if not e.startswith(".")]
             src = os.path.join(td, entries[0]) if len(entries) == 1 and os.path.isdir(os.path.join(td, entries[0])) else td
             shutil.copytree(src, dest)

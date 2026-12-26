@@ -21,10 +21,13 @@ experimental); também pode usar um **resampler externo** compatível com UTAU, 
   projeto novo; *Importar MIDI / UST para este projeto…* (Ctrl+I) acrescenta faixas ao projeto aberto; também
   se pode arrastar o ficheiro para a janela. Cada faixa é uma só voz (acordes ficam com a nota mais aguda,
   sobreposições são cortadas); o canal de percussão é ignorado; letras de MIDI karaoke são aproveitadas.
-- **Menu principal** (Ctrl+M volta a ele): *Início* (novo/abrir/continuar, recentes), *Projetos*,
-  *Cantores* (importar pasta de voicebank — UTAU ou DiffSinger — / .chrvoice, encriptar, cantor padrão),
-  *Suplementos* (ficheiros `.pipsynth` da pasta `ext/`, ver abaixo), *SVSS* e
-  *Definições* (temas, idioma, splash, animações).
+- **Menu principal** (Ctrl+M volta a ele): o ecrã inicial tem três botões — *Inicializar espaço de trabalho*
+  (cria um projeto novo), *Cantores* e *Ferramentas*. *Cantores* mostra os voicebanks em duas listas —
+  «os nossos cantores» (os pré-instalados) e «os teus cantores» (instalados por terceiros) — com o painel
+  *Informação* (autor, tipo, origem, imagem) e o botão *Adicionar cantor* (importar pasta de voicebank —
+  UTAU ou DiffSinger — / .chrvoice, encriptar, cantor padrão). *Ferramentas* acolhe o devkit **SVS**,
+  *Definições* (temas, idioma, splash, animações) e *Suplementos* (ficheiros `.pipsynth` da pasta `ext/`,
+  ver abaixo). Por baixo dos botões fica *Projetos recentes*; no rodapé, *Licença* e *O que há de novo*.
 - **Editor**: barra de transporte com visor LCD (tempo, compasso, BPM, fórmula, snap) e retrato
   do cantor; **faixas** à esquerda (nome, M/S, volume; duplo-clique ou botão direito para
   propriedades: cor, cantor, volume, pan) com as *partes* de cada faixa ao longo do tempo;
@@ -40,7 +43,7 @@ experimental); também pode usar um **resampler externo** compatível com UTAU, 
 - Os ícones (menu, transporte, cadeados) são desenhados em vetor na cor do tema; não há emojis.
 
 **Novidades**: a janela «O que há de novo nesta atualização?» abre sozinha uma vez por versão e pode ser
-reaberta em *Ajuda → O que há de novo* ou no botão por baixo da barra lateral da Home. Para a próxima
+reaberta em *Ajuda → O que há de novo* ou no botão *O que há de novo?* no rodapé do menu inicial. Para a próxima
 versão, edite `releases()` em `ui/whatsnew.py` (e `VERSION` em `ui/splash.py`).
 
 Atalhos: Espaço (play/stop), Ctrl+N/O/S, Ctrl+Shift+S, Ctrl+Shift+E (exportar WAV), Ctrl+T (nova
@@ -106,7 +109,7 @@ cria-a em `dist\pip_synth\ext` com um `LEIA-ME.txt`, e o programa também a cria
 arranque se faltar). Cada `.pipsynth` é um zip compactado e encriptado com AES-256-GCM,
 como o `.chrvoice`, com o cabeçalho em claro (a lista só lê cabeçalhos, nada é desencriptado) e uma
 assinatura HMAC-SHA256 que o programa valida — ficheiros alterados ou não oficiais ficam marcados e
-não podem ser ativados. A página *Suplementos* (menu principal) lista-os e ativa/desativa um a um.
+não podem ser ativados. O separador *Suplementos* (em *Ferramentas*) lista-os e ativa/desativa um a um.
 
 O `extconfig.txt` dentro do pacote diz o que é:
 

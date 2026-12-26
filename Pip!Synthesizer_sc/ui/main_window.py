@@ -276,6 +276,7 @@ class MainWindow(QMainWindow):
     def show_home(self):
         self.home.set_can_resume(self.project is not None)
         self.home.refresh_recent()
+        self.home.show_page(0)          # volta sempre ao ecrã inicial
         self.stack.setCurrentWidget(self.home)
         self._fade_in(self.home)
 
