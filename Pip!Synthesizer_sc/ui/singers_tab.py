@@ -205,7 +205,7 @@ class SingersTab(QWidget):
         self.title.setText(info["name"])
         kind = (tr("Encriptado com palavra-passe") if info["protected"] else
                 tr("Encriptado (.chrvoice)") if info["encrypted"] else
-                tr("DiffSinger (ONNX, experimental)") if info.get("diffsinger") else ("NNSVS / ENUNU" if info.get("nnsvs") else tr("Pasta aberta")))
+                tr("LeapSinger (ONNX)") if info.get("leapsinger") else tr("DiffSinger (ONNX, experimental)") if info.get("diffsinger") else ("NNSVS / ENUNU" if info.get("nnsvs") else tr("Pasta aberta")))
         if info.get("variance"):
             names = {"dur": tr("duração"), "pitch": tr("pitch"), "var": tr("parâmetros")}
             kind += " + " + tr("variância ({k})", k=", ".join(names[k] for k in info["variance"]))
@@ -346,7 +346,7 @@ class SingersTab(QWidget):
         # validação mínima: config.ini / oto.ini ou wavs
         has_cfg = any(
             os.path.isfile(os.path.join(dest, n))
-            for n in ("config.ini", "oto.ini", "character.txt")
+            for n in ("config.ini", "oto.ini", "character.txt", "character.yaml", "leapsinger.yaml")
         )
         has_wav = any(
             f.lower().endswith(".wav")

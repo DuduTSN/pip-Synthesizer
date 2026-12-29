@@ -300,6 +300,8 @@ class EditorPage(QWidget):
                 info = {}
         if info.get("nnsvs"):
             name = "NNSVS"
+        elif info.get("leapsinger"):
+            name = "LeapSinger"
         elif info.get("diffsinger"):
             name = "DiffSinger"
         else:

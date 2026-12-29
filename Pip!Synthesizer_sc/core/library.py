@@ -9,6 +9,7 @@ import sys
 
 from . import crypto
 from .diffsinger import DiffSingerBank, is_diffsinger, read_meta as ds_meta
+from .leapsinger import LeapSingerBank, is_leapsinger, read_meta as ls_meta
 from .nnsvs_bank import NNSVSBank, is_nnsvs, read_meta as nn_meta
 from .hts_bank import HTSBank, is_hts_bank, read_meta as hts_meta
 from .dsvariance import detect as ds_variance
@@ -100,6 +101,10 @@ class Library:
             m = nn_meta(path)
             return {"name": m["name"], "author": m["author"], "description": m["description"],
                     "encrypted": False, "protected": False, "nnsvs": True, "path": path}
+        if is_leapsinger(path):
+            m = ls_meta(path)
+            return {"name": m["name"], "author": m["author"], "description": m["description"],
+                    "encrypted": False, "protected": False, "leapsinger": True, "path": path}
         if is_diffsinger(path):
             m = ds_meta(path)
             return {"name": m["name"], "author": m["author"], "description": m["description"],
@@ -202,6 +207,8 @@ class Library:
             return HTSBank(path)
         if is_nnsvs(path):
             return NNSVSBank(path)
+        if is_leapsinger(path):
+            return LeapSingerBank(path)
         if is_diffsinger(path):
             return DiffSingerBank(path)
         return VoiceBank(DirSource(path), os.path.basename(path.rstrip("/\\")))

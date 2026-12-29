@@ -644,4 +644,15 @@ FR = {
     "Pré-instalado": "Préinstallé",
     "Instalado por terceiros": "Installé par un tiers",
     "Origem: {origin}\nAutor: {author}\nTipo: {kind}\n{desc}\n\n{path}": "Origine : {origin}\nAuteur : {author}\nType : {kind}\n{desc}\n\n{path}",
+
+    # ---------------------------------------------------------------- LeapSinger
+    'LeapSinger (ONNX)': 'LeapSinger (ONNX)',
+    'Speaker (ID ou nome):': 'Speaker (ID ou nom) :',
+    'vazio = speaker padrão do voicebank (ou id/nome)': 'vide = speaker par défaut du voicebank (ou id/nom)',
+    'Só para cantores LeapSinger (formato OpenUtau). Deixe vazio para usar o speaker definido em leapsinger.yaml.': 'Uniquement pour les chanteurs LeapSinger (format OpenUtau). Laissez vide pour utiliser le speaker défini dans leapsinger.yaml.',
+    'Falta o pacote PyYAML (pip install pyyaml) para ler voicebanks LeapSinger.': 'Le paquet PyYAML est manquant (pip install pyyaml) pour lire les voicebanks LeapSinger.',
+    'Falta o pacote onnxruntime (pip install onnxruntime) para usar LeapSinger.': 'Le paquet onnxruntime est manquant (pip install onnxruntime) pour utiliser LeapSinger.',
+    'O voicebank LeapSinger não tem o modelo acústico (acoustic.onnx).': "Le voicebank LeapSinger n'a pas de modèle acoustique (acoustic.onnx).",
+    'Vocoder LeapSinger não encontrado (dsvocoder/vocoder.onnx).': 'Vocoder LeapSinger introuvable (dsvocoder/vocoder.onnx).',
+    'Vocabulário de fonemas não carregado para o LeapSinger «{name}».': 'Vocabulaire de phonèmes non chargé pour LeapSinger « {name} ».',
 }

@@ -56,6 +56,7 @@ DEFAULT_ENGINE = {
     "nn_min_vowel": 100,       # NNSVS: duração mínima da vogal em ms (a consoante cede tempo); 0 = desligado
     "nn_parallel": 1,          # NNSVS: frases renderizadas ao mesmo tempo (cada uma com a sua cópia do modelo)
     "ds_pitch_expr": 100,      # DiffSinger: expressividade do modelo de pitch, 0..100 %
+    "ls_speaker": "",          # LeapSinger multi-speaker: id ou nome ("" = speaker_id do leapsinger.yaml)
 }
 
 
@@ -118,6 +119,7 @@ def track_opts(opts: dict, track) -> dict:
 from core.diffsinger import Cancelled, DiffSingerBank, render_notes  # noqa: E402
 from core.nnsvs_bank import NNSVSBank, render_notes as nn_render_notes  # noqa: E402
 from core.hts_bank import HTSBank, render_notes as hts_render_notes  # noqa: E402
+from core.leapsinger import LeapSingerBank, render_notes as ls_render_notes  # noqa: E402
 
 
 def render_track(opts, notes, tempo, bank, synth, progress=None, pitch=None, cancel=None, from_sec=0.0,
@@ -131,6 +133,8 @@ def render_track(opts, notes, tempo, bank, synth, progress=None, pitch=None, can
         return hts_render_notes(bank, notes, tempo, opts, progress, pitch, cancel, from_sec, skip_earlier, collect)
     if isinstance(bank, NNSVSBank):   # NNSVS/ENUNU: notas → UST → labels HTS → SPSVS, por frases
         return nn_render_notes(bank, notes, tempo, opts, progress, pitch, cancel, from_sec, skip_earlier, collect)
+    if isinstance(bank, LeapSingerBank):   # LeapSinger (formato OpenUtau: fonemas → mel → NHVSing/vocoder), por frases
+        return ls_render_notes(bank, notes, tempo, opts, progress, pitch, cancel, from_sec, skip_earlier, collect)
     if isinstance(bank, DiffSingerBank):   # DiffSinger tem o seu próprio fluxo (fonemas → mel → vocoder), por frases
         return render_notes(bank, notes, tempo, opts, progress, pitch, cancel, from_sec, skip_earlier, collect)
     synth.humanize = float(opts["humanize"])
@@ -308,7 +312,7 @@ def prerender_project(project, banks, progress=None, cancel=None, first_sec=0.0,
         entry = banks.get(t.singer_path)
         if not entry:
             continue
-        ds = isinstance(entry[0], (DiffSingerBank, NNSVSBank, HTSBank))
+        ds = isinstance(entry[0], (DiffSingerBank, NNSVSBank, HTSBank, LeapSingerBank))
         if ds or (apply_forced(opts, entry[0])["resampler"] == "external"
                   and bool(getattr(entry[0].source, "root", None))):
             todo.append((t, entry))

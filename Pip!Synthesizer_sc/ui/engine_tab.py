@@ -187,6 +187,14 @@ class EngineTab(QWidget):
         mv_hint.setWordWrap(True)
         f.addRow(mv_hint)
         f.addRow(tr("Style shift:"), self.nn_style)
+        self.ls_speaker = QLineEdit()
+        self.ls_speaker.setPlaceholderText(tr("vazio = speaker padrão do voicebank (ou id/nome)"))
+        self.g_ls = QGroupBox("LeapSinger")
+        f = QFormLayout(self.g_ls)
+        ls_hint = QLabel(tr("Só para cantores LeapSinger (formato OpenUtau). Deixe vazio para usar o speaker definido em leapsinger.yaml."))
+        ls_hint.setWordWrap(True)
+        f.addRow(ls_hint)
+        f.addRow(tr("Speaker (ID ou nome):"), self.ls_speaker)
         self.user_dict = QPlainTextEdit()
         self.user_dict.setPlaceholderText(tr("uma por linha:  letra = fonemas   (ex.:  ka = k a   ou   hello = HH AH L OW)"))
         self.user_dict.setFixedHeight(110)
@@ -203,7 +211,7 @@ class EngineTab(QWidget):
 
         inner = QWidget()
         lay = QVBoxLayout(inner)
-        for g in (g_engine, g_alias, self.g_trans, self.g_wd, self.g_ext, self.g_ds, self.g_nn, self.g_dict, g_cache):
+        for g in (g_engine, g_alias, self.g_trans, self.g_wd, self.g_ext, self.g_ds, self.g_ls, self.g_nn, self.g_dict, g_cache):
             lay.addWidget(g)
         lay.addStretch(1)
         scroll = QScrollArea(widgetResizable=True)
@@ -219,7 +227,7 @@ class EngineTab(QWidget):
                   self.nn_speedup, self.nn_mgc_steps, self.nn_cores, self.nn_threads, self.nn_parallel, self.nn_style, self.nn_min_vowel,
                   self.w_breath, self.w_formant):
             w.valueChanged.connect(self._changed)
-        for w in (self.prefix, self.suffix, self.ext_path, self.ext_flags, self.ds_speaker, self.ds_lang):
+        for w in (self.prefix, self.suffix, self.ext_path, self.ext_flags, self.ds_speaker, self.ds_lang, self.ls_speaker):
             w.textChanged.connect(self._changed)
         self.use_cache.toggled.connect(self._changed)
         for w in (self.ds_variance, self.ds_var_dur, self.ds_var_pitch, self.ds_var_params):
@@ -249,6 +257,7 @@ class EngineTab(QWidget):
             "use_cache": self.use_cache.isChecked(), "threads": self.threads.value(),
             "auto_render": self.auto_render.isChecked(),
             "ds_speaker": self.ds_speaker.text().strip(), "ds_lang": self.ds_lang.text().strip(),
+            "ls_speaker": self.ls_speaker.text().strip(),
             "ds_steps": self.ds_steps.value(), "ds_speedup": self.ds_speedup.value(), "ds_min_vowel": self.ds_min_vowel.value(), "ds_max_cons": self.ds_max_cons.value(), "ds_cons_scale": self.ds_cons_scale.value(),
             "ds_variance": self.ds_variance.isChecked(), "ds_var_dur": self.ds_var_dur.isChecked(), "ds_var_pitch": self.ds_var_pitch.isChecked(),
             "ds_var_params": self.ds_var_params.isChecked(), "ds_pitch_expr": self.ds_pitch_expr.value(),
@@ -277,6 +286,7 @@ class EngineTab(QWidget):
             self.use_cache.setChecked(bool(o["use_cache"])); self.threads.setValue(int(o["threads"]))
             self.auto_render.setChecked(bool(o["auto_render"]))
             self.ds_speaker.setText(o["ds_speaker"]); self.ds_lang.setText(o["ds_lang"])
+            self.ls_speaker.setText(str(o.get("ls_speaker", "")))
             self.ds_steps.setValue(int(o["ds_steps"])); self.ds_speedup.setValue(int(o["ds_speedup"])); self.ds_min_vowel.setValue(int(o["ds_min_vowel"])); self.ds_max_cons.setValue(int(o["ds_max_cons"])); self.ds_cons_scale.setValue(int(o["ds_cons_scale"]))
             self.ds_variance.setChecked(bool(o["ds_variance"]))
             self.ds_var_dur.setChecked(bool(o["ds_var_dur"])); self.ds_var_pitch.setChecked(bool(o["ds_var_pitch"]))

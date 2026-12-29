@@ -50,17 +50,41 @@ def pick_image(names, char_image: str | None = None) -> str | None:
     return imgs[0] if imgs else None
 
 
+def _yaml_image_field(raw_bytes: bytes) -> str | None:
+    try:
+        import yaml
+        data = yaml.safe_load(decode_text(raw_bytes))
+        if isinstance(data, dict):
+            val = data.get("image") or data.get("portrait")
+            if isinstance(val, str) and val.strip():
+                return val.strip().replace("\\", "/")
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def find_dir_image(path: str) -> bytes | None:
-    """Imagem do personagem numa pasta de voicebank (só olha para a raiz; rápido)."""
+    """Imagem do personagem numa pasta de voicebank (character.txt image= e/ou character.yaml image:)."""
     try:
         names = [n for n in os.listdir(path) if os.path.isfile(os.path.join(path, n))]
         char_image = None
+        yaml_image = None
         for n in names:
-            if n.lower() == "character.txt":
+            low = n.lower()
+            if low == "character.txt":
                 with open(os.path.join(path, n), "rb") as f:
                     meta, _ = parse_config(decode_text(f.read()))
                 char_image = _char_image_from_meta(meta)
-        pick = pick_image(names, char_image)
+            elif low == "character.yaml":
+                with open(os.path.join(path, n), "rb") as f:
+                    yaml_image = _yaml_image_field(f.read())
+        for rel in (char_image, yaml_image):
+            if rel:
+                cand = os.path.join(path, rel.replace("/", os.sep))
+                if os.path.isfile(cand):
+                    with open(cand, "rb") as f:
+                        return f.read()
+        pick = pick_image(names, char_image or (os.path.basename(yaml_image) if yaml_image else None))
         if pick:
             with open(os.path.join(path, pick), "rb") as f:
                 return f.read()

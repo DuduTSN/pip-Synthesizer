@@ -572,7 +572,7 @@ class MainWindow(QMainWindow):
         def ok(bank):
             self._workers.remove(w)
             if path not in self.banks:
-                self.banks[path] = (bank, None if getattr(bank, "kind", "") in ("diffsinger", "nnsvs") else Synthesizer(bank))
+                self.banks[path] = (bank, None if getattr(bank, "kind", "") in ("diffsinger", "nnsvs", "leapsinger") else Synthesizer(bank))
                 self.editor._portrait()
             done(True)
 
@@ -628,7 +628,7 @@ class MainWindow(QMainWindow):
         def done(bank):
             dlg.close()
             self._workers.remove(w)
-            self.banks[path] = (bank, None if getattr(bank, "kind", "") in ("diffsinger", "nnsvs") else Synthesizer(bank))
+            self.banks[path] = (bank, None if getattr(bank, "kind", "") in ("diffsinger", "nnsvs", "leapsinger") else Synthesizer(bank))
             self.editor._portrait()
             self._ensure_banks(paths, then)
 

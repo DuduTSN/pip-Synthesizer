@@ -644,4 +644,15 @@ JA = {
     "Pré-instalado": "同梱",
     "Instalado por terceiros": "サードパーティ製",
     "Origem: {origin}\nAutor: {author}\nTipo: {kind}\n{desc}\n\n{path}": "出典: {origin}\n作者: {author}\n種類: {kind}\n{desc}\n\n{path}",
+
+    # ---------------------------------------------------------------- LeapSinger
+    'LeapSinger (ONNX)': 'LeapSinger (ONNX)',
+    'Speaker (ID ou nome):': '話者 (ID または名前):',
+    'vazio = speaker padrão do voicebank (ou id/nome)': '空欄 = 音源のデフォルト話者 (または ID/名前)',
+    'Só para cantores LeapSinger (formato OpenUtau). Deixe vazio para usar o speaker definido em leapsinger.yaml.': 'LeapSinger 音源 (OpenUtau 形式) 専用。空欄にすると leapsinger.yaml の話者を使います。',
+    'Falta o pacote PyYAML (pip install pyyaml) para ler voicebanks LeapSinger.': 'LeapSinger 音源を読み込むには PyYAML (pip install pyyaml) が必要です。',
+    'Falta o pacote onnxruntime (pip install onnxruntime) para usar LeapSinger.': 'LeapSinger を使うには onnxruntime (pip install onnxruntime) が必要です。',
+    'O voicebank LeapSinger não tem o modelo acústico (acoustic.onnx).': 'LeapSinger 音源に音響モデル (acoustic.onnx) がありません。',
+    'Vocoder LeapSinger não encontrado (dsvocoder/vocoder.onnx).': 'LeapSinger ボコーダー (dsvocoder/vocoder.onnx) が見つかりません。',
+    'Vocabulário de fonemas não carregado para o LeapSinger «{name}».': 'LeapSinger「{name}」の音素辞書が読み込まれていません。',
 }

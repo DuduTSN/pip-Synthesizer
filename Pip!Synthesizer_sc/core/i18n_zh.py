@@ -644,4 +644,15 @@ ZH = {
     "Pré-instalado": "内置",
     "Instalado por terceiros": "第三方安装",
     "Origem: {origin}\nAutor: {author}\nTipo: {kind}\n{desc}\n\n{path}": "来源：{origin}\n作者：{author}\n类型：{kind}\n{desc}\n\n{path}",
+
+    # ---------------------------------------------------------------- LeapSinger
+    'LeapSinger (ONNX)': 'LeapSinger (ONNX)',
+    'Speaker (ID ou nome):': '说话人 (ID 或名称):',
+    'vazio = speaker padrão do voicebank (ou id/nome)': '留空 = 声库默认说话人 (或 ID/名称)',
+    'Só para cantores LeapSinger (formato OpenUtau). Deixe vazio para usar o speaker definido em leapsinger.yaml.': '仅用于 LeapSinger 声库（OpenUtau 格式）。留空则使用 leapsinger.yaml 中设置的说话人。',
+    'Falta o pacote PyYAML (pip install pyyaml) para ler voicebanks LeapSinger.': '缺少 PyYAML 包 (pip install pyyaml)，无法读取 LeapSinger 声库。',
+    'Falta o pacote onnxruntime (pip install onnxruntime) para usar LeapSinger.': '缺少 onnxruntime 包 (pip install onnxruntime)，无法使用 LeapSinger。',
+    'O voicebank LeapSinger não tem o modelo acústico (acoustic.onnx).': 'LeapSinger 声库缺少声学模型 (acoustic.onnx)。',
+    'Vocoder LeapSinger não encontrado (dsvocoder/vocoder.onnx).': '未找到 LeapSinger 声码器 (dsvocoder/vocoder.onnx)。',
+    'Vocabulário de fonemas não carregado para o LeapSinger «{name}».': '未加载 LeapSinger「{name}」的音素表。',
 }
